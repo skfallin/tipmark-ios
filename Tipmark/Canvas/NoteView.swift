@@ -105,7 +105,7 @@ struct NoteView: View {
         let s = c.session
         ToolbarItemGroup(placement: .topBarTrailing) {
             if c.isRotated { Button("0°") { c.straighten() }.accessibilityLabel("Raddrizza la nota") }
-            Button("Annulla", systemImage: "arrow.uturn.backward") { s.undoLast() }.disabled(!s.canUndo)
+            Button("modifica.annulla", systemImage: "arrow.uturn.backward") { s.undoLast() }.disabled(!s.canUndo)
             Button("Ripeti", systemImage: "arrow.uturn.forward") { s.redoLast() }.disabled(!s.canRedo)
         }
         ToolbarSpacer(.fixed, placement: .topBarTrailing)

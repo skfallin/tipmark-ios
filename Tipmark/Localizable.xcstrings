@@ -3189,7 +3189,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usually Answers"
+            "value" : "Default Service"
           }
         },
         "it" : {
@@ -4325,7 +4325,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shortly"
+            "value" : "Soon"
           }
         },
         "it" : {
@@ -11500,6 +11500,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iCloud non è disponibile. Controlla in Impostazioni di aver effettuato l'accesso e che iCloud Drive sia attivo per Tipmark."
+          }
+        }
+      }
+    },
+    "modifica.annulla" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla"
           }
         }
       }

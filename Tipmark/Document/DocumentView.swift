@@ -76,7 +76,7 @@ struct DocumentView: View {
     @ToolbarContentBuilder private var tools: some ToolbarContent {
         let s = e.session
         ToolbarItemGroup(placement: .topBarTrailing) {
-            Button("Annulla", systemImage: "arrow.uturn.backward") { s.undoLast() }.disabled(!s.canUndo)
+            Button("modifica.annulla", systemImage: "arrow.uturn.backward") { s.undoLast() }.disabled(!s.canUndo)
             Button("Ripeti", systemImage: "arrow.uturn.forward") { s.redoLast() }.disabled(!s.canRedo)
         }
         ToolbarSpacer(.fixed, placement: .topBarTrailing)

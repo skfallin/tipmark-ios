@@ -137,7 +137,10 @@ struct BackupJob: Sendable {
     }
     static func unpack(_ zip: URL, into library: URL) throws -> Restored {
         let dir = Exporter.folder.appending(path: UUID().uuidString); defer { try? FileManager.default.removeItem(at: dir) }
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true); try Zip.unpack(zip, into: dir)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        // Il contenuto si scrive due volte, qui e poi nella libreria, e al telefono deve restare mezzo GB.
+        let free = try dir.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage ?? 0
+        try Zip.unpack(zip, into: dir, room: (Int(free) - 500_000_000) / 2)
         guard let s = list(dir).first else { throw ZipError.broken }
         return try BackupJob(library: library, folder: dir).restore(s.url)
     }

@@ -47,7 +47,6 @@ struct DocumentView: View {
             case .versions: VersionsPanel(s: e.session) { e.sheet = nil }
             case .cards(let t): CardsPanel(s: e.session, draft: t)
             case .send: SendView(s: e.session)
-            case .task(let t): TaskView(text: t)
             case .ask:
                 let s = e.session, part = e.selected
                 AskView(hint: "Il documento è vuoto", load: { (part ?? s.content.blocks.map(\.plain).filter { !$0.isEmpty }.joined(separator: "\n"), nil) }, insert: s.readOnly ? nil : { e.insert(paragraphs: $0) }, addCards: s.readOnly ? nil : { new in s.edit("Flashcard") { $0.content.cards += new } })
@@ -87,7 +86,6 @@ struct DocumentView: View {
                 Button("Esporta in Word", systemImage: "doc.richtext") { e.export(word: true) }
                 Button("Esporta in Markdown", systemImage: "arrow.down.doc") { e.export(word: false) }
                 Button("Invia a…", systemImage: "paperplane") { e.sheet = .send }
-                Button("Crea attività in Todoist", systemImage: "checkmark.circle") { e.sheet = .task(e.selected.map(Inline.plain) ?? "") }
                 Divider()
                 Button("Versioni", systemImage: "clock.arrow.circlepath") { e.sheet = .versions }
                 Divider()

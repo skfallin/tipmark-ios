@@ -164,7 +164,6 @@ struct NoteView: View {
         case .pin(let id): PinEditor(c: c, id: id)
         case .pins: PinList(c: c)
         case .send: SendView(s: c.session)
-        case .task(let t): TaskView(text: t)
         case .layers: LayersPanel(c: c)
         case .paper: PaperPanel(c: c)
         case .pages: PagesPanel(c: c)

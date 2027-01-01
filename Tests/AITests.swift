@@ -6,10 +6,8 @@ import UIKit
 final class FakeNet: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var reply: (URLRequest, Data) throws -> (Int, String) = { _, _ in (200, "{}") }
     nonisolated(unsafe) static var seen: [(request: URLRequest, body: [String: Any])] = []
-    /// Intestazioni della prossima risposta.
-    nonisolated(unsafe) static var headers: [String: String] = [:]
     static func session(_ r: @escaping (URLRequest, Data) throws -> (Int, String)) -> URLSession {
-        reply = r; seen = []; headers = [:]
+        reply = r; seen = []
         let c = URLSessionConfiguration.ephemeral; c.protocolClasses = [FakeNet.self]
         return URLSession(configuration: c)
     }
@@ -22,7 +20,7 @@ final class FakeNet: URLProtocol, @unchecked Sendable {
         Self.seen.append((request, (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] ?? [:]))
         do {
             let (code, text) = try Self.reply(request, d)
-            client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: code, httpVersion: nil, headerFields: Self.headers)!, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: code, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: Data(text.utf8)); client?.urlProtocolDidFinishLoading(self)
         } catch { client?.urlProtocol(self, didFailWithError: error) }
     }

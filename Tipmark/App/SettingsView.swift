@@ -54,7 +54,6 @@ private struct BackupSettings: View {
     @State private var opening = false
     var body: some View {
         Form {
-            Section { NavigationLink { DriveSettings(drive: app.drive) } label: { LabeledContent { Text(app.drive.failure != nil ? "Non riuscito" : !app.drive.connected ? "Spento" : app.drive.everyDay ? "Ogni giorno" : "Collegato") } label: { Label("Google Drive", systemImage: "externaldrive.badge.icloud") } } }
             Section {
                 if let p = backup.place { LabeledContent("Cartella", value: p) }
                 Button(backup.place == nil ? "Scegli una cartella…" : "Cambia cartella…") { app.allow("Scegli la cartella del backup") { choosing = true } }.disabled(backup.working)
@@ -70,7 +69,7 @@ private struct BackupSettings: View {
                     if backup.working { HStack { ProgressView(); Text("Lavoro sul backup…").padding(.leading, 6) } }
                     else if let f = backup.failure { Label(f, systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
                 }
-            } footer: { Text("Un solo file con tutta la libreria, da mettere dove vuoi: per esempio scegli Drive nel foglio di condivisione. Il ripristino aggiunge ciò che manca e non sostituisce niente.") }
+            } footer: { Text("Un solo file con tutta la libreria, da mettere dove vuoi: scegli tu la destinazione nel foglio di condivisione. Il ripristino aggiunge ciò che manca e non sostituisce niente.") }
             if backup.place != nil {
                 Section("Stato") {
                     if backup.working { HStack { ProgressView(); Text("Lavoro sul backup…").padding(.leading, 6) } }

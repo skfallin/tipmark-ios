@@ -16,24 +16,16 @@ extension LinkDraft {
     }
 }
 
-/// Invii verso altre app. Vive con l'app: chiudere il pannello non li interrompe e non ne fa partire due.
+/// Esportazioni in Obsidian. Vive con l'app: chiudere il pannello non li interrompe e non ne fa partire due.
 @MainActor @Observable final class LinkHub {
-    enum State: Equatable { case working, done(String), failed(String), gone }
-    private(set) var notion: [UUID: State] = [:]
+    enum State: Equatable { case working, done(String), failed(String) }
     private(set) var obsidian: [UUID: State] = [:]
-    private(set) var page: String?
     private(set) var vault: String?
-    @ObservationIgnored private let library: Library
     @ObservationIgnored private let defaults: UserDefaults
 
-    init(library: Library, defaults: UserDefaults = .standard) {
-        self.library = library; self.defaults = defaults
-        page = defaults.string(forKey: "notion.titolo"); vault = defaults.string(forKey: "obsidian.nome")
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults; vault = defaults.string(forKey: "obsidian.nome")
     }
-    static var hasNotion: Bool { Keychain.has("notion") }
-    static var hasTodoist: Bool { Keychain.has("todoist") }
-
-    func choose(page id: String?, title: String?) { defaults.set(id, forKey: "notion.pagina"); defaults.set(title, forKey: "notion.titolo"); page = title }
     func choose(vault u: URL?) throws {
         guard let u else { for k in ["cartella", "nome", "file"] { defaults.removeObject(forKey: "obsidian." + k) }; vault = nil; return }
         let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
@@ -41,21 +33,6 @@ extension LinkDraft {
         vault = u.lastPathComponent
     }
 
-    /// `anew`: la pagina di prima non c'è più e la persona ha chiesto di crearne un'altra.
-    func toNotion(_ s: NoteSession, anew: Bool = false) {
-        guard notion[s.id] != .working else { return }
-        notion[s.id] = .working
-        finishInBackground { [self] in
-            do {
-                let old = anew ? nil : s.item.notion
-                guard let token = Keychain.get("notion") else { throw LinkError.badKey }
-                let parent = defaults.string(forKey: "notion.pagina")
-                guard old != nil || parent != nil else { throw LinkError.notFound }
-                try await Notion(token: token).send(await .make(s), to: old, under: parent ?? "") { l in try library.update(s.id) { $0.notion = l } }
-                notion[s.id] = .done(old == nil ? "Pagina creata" : "Pagina aggiornata")
-            } catch LinkError.gone { notion[s.id] = .gone } catch { notion[s.id] = .failed(error.localizedDescription) }
-        }
-    }
     func toObsidian(_ s: NoteSession) {
         guard obsidian[s.id] != .working else { return }
         obsidian[s.id] = .working

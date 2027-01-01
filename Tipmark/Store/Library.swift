@@ -102,7 +102,7 @@ enum LibraryError: LocalizedError, Equatable {
     }
     private func copy(_ s: Item, into parent: UUID?, name: String) throws -> Item {
         let kids = s.kind == .folder ? children(of: s.id) : []
-        var n = s; n.id = UUID(); n.parent = parent; n.name = name; n.created = .now; n.modified = .now; n.notion = nil; n.opened = nil
+        var n = s; n.id = UUID(); n.parent = parent; n.name = name; n.created = .now; n.modified = .now; n.opened = nil
         let p = package(n.id)
         do { try FileManager.default.copyItem(at: package(s.id).url, to: p.url); try p.write(item: n) }
         catch { try? FileManager.default.removeItem(at: p.url); throw error }

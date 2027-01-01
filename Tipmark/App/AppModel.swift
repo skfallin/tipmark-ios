@@ -10,7 +10,6 @@ enum LibrarySheet: Identifiable, Hashable { case edit(UUID), move(UUID), newNote
     let timer = StudyTimer()
     let cloud: CloudSync
     let backup: Backup
-    let drive: DriveBackup
     let lock: AppLock
     @ObservationIgnored var waiting: [(AppModel) -> Void] = []
     let links: LinkHub
@@ -43,14 +42,12 @@ enum LibrarySheet: Identifiable, Hashable { case edit(UUID), move(UUID), newNote
         index = try i ?? SearchIndex.open()
         cloud = CloudSync(library: library)
         backup = Backup(library: library)
-        drive = DriveBackup(library: library)
         lock = AppLock(library: library)
-        links = LinkHub(library: library)
+        links = LinkHub()
         try? library.purge()
         cloud.busy = { [weak self] id in self.map { $0.path.contains(id) || $0.closing[id] != nil || $0.unsaved[id]?.isDirty == true } ?? true }
         cloud.changed = { [weak self] in self?.refreshIndex() }
         backup.changed = { [weak self] in self?.refreshIndex() }
-        drive.changed = { [weak self] in self?.refreshIndex() }
         lock.changed = { [weak self] in self?.refreshIndex(); Task { await self?.refreshWidgets() } }
         lock.here = { [weak self] in guard let self else { return [] }; if case .folder(let f) = place { return [f] + path }; return path }
         lock.left = { [weak self] in
@@ -62,7 +59,7 @@ enum LibrarySheet: Identifiable, Hashable { case edit(UUID), move(UUID), newNote
 
     func attempt(_ f: () throws -> Void) { do { try f() } catch { self.error = error.localizedDescription } }
 
-    func dailyBackups() async { await backup.daily(); await drive.daily() }
+    func dailyBackups() async { await backup.daily() }
     /// Il backup si legge senza sblocco: con cartelle chiuse, prima si chiede.
     func allow(_ why: String, _ f: @escaping () async -> Void) { Task { if await lock.allows(library.items.values.filter(\.locked).map(\.id), why) { await f() } } }
 

@@ -161,7 +161,7 @@ struct BackupJob: Sendable {
             // Il nome della copia dipende dal contenuto: ripristinare due volte non la raddoppia.
             i.id = SHA256.hash(data: Data((i.id.uuidString + old.content).utf8)).withUnsafeBytes { UUID(uuid: $0.loadUnaligned(as: uuid_t.self)) }
             guard !fm.fileExists(atPath: library.appending(path: "\(i.id.uuidString).tipmark").path) else { r.same += 1; continue }
-            i.name += " (dal backup del \(s.date.formatted(.dateTime.day().month())))"; i.notion = nil
+            i.name += " (dal backup del \(s.date.formatted(.dateTime.day().month())))"
             if add(p, i) { r.copies += 1 }
         }
         let font = PersonalFont.url(s.packages), mine = PersonalFont.url(library)

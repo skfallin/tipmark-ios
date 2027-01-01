@@ -57,7 +57,7 @@
   <img src="images/library.png" alt="The library with folders and notes" width="360">
 </p>
 
-Tipmark is a native notes app for iPhone, built around writing by hand. Notes stay on the device unless you turn on iCloud, a backup or one of the integrations. There is no account and no Tipmark server.
+Tipmark is a native notes app for iPhone, built around writing by hand. Notes stay on the device unless you turn on iCloud, a backup or the Obsidian export. There is no account and no Tipmark server.
 
 **The app's interface is in Italian only.** This README quotes labels as they appear, with a translation.
 
@@ -68,7 +68,7 @@ Tipmark is a native notes app for iPhone, built around writing by hand. Notes st
 * **Library**: folders, tags, favourites, trash, version history, and one search across handwriting, text, PDFs, images and transcripts.
 * **Study**: tape to hide answers, flashcards, timer, calculator, laser pointer.
 * **AI, optional**: circle something and ask. It uses Apple's on-device model, or Anthropic or an OpenAI-compatible service with your own key.
-* **Connections**: Notion, Todoist, Obsidian, Google Drive backups, widgets, Siri and Shortcuts.
+* **Connections**: Obsidian, widgets, Siri and Shortcuts.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -132,16 +132,13 @@ Everything optional is in `Impostazioni` (Settings). API keys are stored in the 
 | To use | You need |
 | --- | --- |
 | Anthropic or OpenAI-compatible AI | Your own API key |
-| Notion | The key of an internal integration, connected to the page you want to use |
-| Todoist | Your API key |
 | Obsidian | A vault folder that the iPhone can open |
-| Google Drive backup | Your own Google Cloud client ID of type iOS. The app shows the steps |
 
 ### Good to know
 
 * The app lock hides the app behind Face ID or the passcode. It does not encrypt your notes, and anyone who has a backup file can read it.
 * Only import backups you trust: there is no limit yet on how much space a crafted file can take once unpacked.
-* iCloud sync, Google Drive backup, sending to Notion and Todoist, and the external display have automated tests or code only. They have not been tried with real accounts and hardware yet.
+* iCloud sync and the external display have automated tests or code only. They have not been tried with a real account and hardware yet.
 * Audio, text documents, mind maps, flashcards, the app lock, widgets and Obsidian have been tried in the simulator, not on an iPhone.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -149,7 +146,7 @@ Everything optional is in `Impostazioni` (Settings). API keys are stored in the 
 ## Roadmap
 
 - [ ] Limit the unpacked size of imported backups
-- [ ] Try iCloud, Google Drive, Notion and Todoist with real accounts
+- [ ] Try iCloud with a real account
 
 See the [open issues](https://github.com/skfallin/tipmark-ios/issues) for proposed features and known problems.
 

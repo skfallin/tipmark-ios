@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor @Observable final class DocEditor {
     let session: NoteSession
     struct Focus: Equatable { var id: UUID, caret: Int, serial: Int }
-    enum Sheet: Identifiable { case table(UUID?), equation(UUID?), link, versions, cards(String?), send, task(String), ask, export(URL); var id: String { "\(self)" } }
+    enum Sheet: Identifiable { case table(UUID?), equation(UUID?), link, versions, cards(String?), send, ask, export(URL); var id: String { "\(self)" } }
     /// Dove deve andare il cursore.
     private(set) var focus: Focus?
     /// Blocco in cui si sta scrivendo.

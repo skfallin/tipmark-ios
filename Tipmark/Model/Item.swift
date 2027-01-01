@@ -21,9 +21,6 @@ struct Item: Codable, Identifiable, Hashable, Sendable {
     var trashed: Date?
     /// File originale per `pdf` e `file`.
     var original: BlobID?
-    var notion: NotionLink?
 }
-
-struct NotionLink: Codable, Hashable, Sendable { var page: String; var blocks: [String] }
 
 typealias BlobID = String

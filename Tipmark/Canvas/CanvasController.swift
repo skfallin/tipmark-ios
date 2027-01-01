@@ -3,7 +3,7 @@ import PencilKit
 import Observation
 
 enum CanvasSheet: Identifiable, Equatable {
-    case ask(whole: Bool), send, task(String), pin(UUID), pins, layers, paper, pages, export, versions, table(UUID), latex(UUID?), link(UUID?), camera, video(UUID), transcript(UUID), cards(String?), font, handText, tidy, penHelp, answer(String, why: String)
+    case ask(whole: Bool), send, pin(UUID), pins, layers, paper, pages, export, versions, table(UUID), latex(UUID?), link(UUID?), camera, video(UUID), transcript(UUID), cards(String?), font, handText, tidy, penHelp, answer(String, why: String)
     var id: String { "\(self)" }
 }
 
@@ -70,7 +70,6 @@ enum CanvasSheet: Identifiable, Equatable {
         map.append(UIAction(title: "Copia come testo", image: UIImage(systemName: "text.viewfinder")) { [weak self] _ in Task { await self?.copyText() } })
         map.append(UIAction(title: "Rispondi", image: UIImage(systemName: "sparkles")) { [weak self] _ in self?.answerSelection() })
         map.append(UIAction(title: "Chiedi altro all'AI", image: UIImage(systemName: "text.bubble")) { [weak self] _ in self?.sheet = .ask(whole: false) })
-        map.append(UIAction(title: "Crea attività in Todoist", image: UIImage(systemName: "checkmark.circle")) { [weak self] _ in Task { if let t = await self?.selectedText() { self?.sheet = .task(t) } } })
         if !session.readOnly { map.append(UIAction(title: "Crea flashcard", image: UIImage(systemName: "rectangle.on.rectangle.angled")) { [weak self] _ in self?.cardFromSelection() }) }
         if !session.readOnly, !selection.strokes.isEmpty { map.append(UIAction(title: "Sistema la scrittura", image: UIImage(systemName: "wand.and.sparkles")) { [weak self] _ in self?.sheet = .tidy }) }
         guard recorder == nil, let (id, t) = selectedMoment else { return map }

@@ -106,6 +106,16 @@ struct PackageTests {
         let b = try p.put(Data("d".utf8), ext: "drawing"); #expect(try p.data(b) == Data("d".utf8))
         try Data("x".utf8).write(to: p.url.appending(path: "blobs/estraneo.txt")); #expect(try p.blobNames() == [b])
     }
+    @Test func strayFilesAreIgnoredAndConflictCopiesCollected() throws {
+        let b = try p.put(Data("d".utf8), ext: "drawing"), twin = Package.hash(Data("d".utf8)) + " 2.drawing", blobs = p.url.appending(path: "blobs")
+        var c = try p.content(); c.layers[0].drawing = b; try p.write(content: c)
+        try Data("d".utf8).write(to: blobs.appending(path: twin)); try Data("x".utf8).write(to: blobs.appending(path: "estraneo.txt"))
+        #expect(p.isWhole)
+        let q = Package(url: p.url.deletingLastPathComponent().appending(path: "\(UUID()).tipmark")); defer { try? FileManager.default.removeItem(at: q.url) }
+        try q.receive(p, exact: true); #expect(try q.data(b) == Data("d".utf8)); #expect(!FileManager.default.fileExists(atPath: q.url.appending(path: "blobs/estraneo.txt").path))
+        try p.collectGarbage(now: .now + 2 * 86400)
+        #expect(try p.blobNames() == [b]); #expect(FileManager.default.fileExists(atPath: blobs.appending(path: "estraneo.txt").path))
+    }
     @Test func textCacheStaysInItsFolder() async throws {
         let outside = URL.cachesDirectory.appending(path: "fuori-\(UUID()).json"); defer { try? FileManager.default.removeItem(at: outside) }
         try FileManager.default.createDirectory(at: OCR.folder, withIntermediateDirectories: true)

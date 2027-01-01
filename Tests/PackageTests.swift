@@ -98,6 +98,18 @@ struct PackageTests {
         #expect(throws: PackageError.corrupt(b)) { try p.data(b) }
     }
     @Test func blobNameCannotEscapePackage() throws {
-        #expect(throws: (any Error).self) { try p.data("../meta.json") }
+        let h = Package.hash(Data("d".utf8))
+        for id in ["../meta.json", "", ".", "..", "/", ".\u{301}", "foto.png", h + "/../../meta.json", h + "/\u{301}x", h + ".p\0ng", h.uppercased()] {
+            #expect(throws: PackageError.corrupt(id)) { try p.blobURL(id) }
+        }
+        #expect(throws: (any Error).self) { try p.put(Data("d".utf8), ext: "a/b") }
+        let b = try p.put(Data("d".utf8), ext: "drawing"); #expect(try p.data(b) == Data("d".utf8))
+        try Data("x".utf8).write(to: p.url.appending(path: "blobs/estraneo.txt")); #expect(try p.blobNames() == [b])
+    }
+    @Test func textCacheStaysInItsFolder() async throws {
+        let outside = URL.cachesDirectory.appending(path: "fuori-\(UUID()).json"); defer { try? FileManager.default.removeItem(at: outside) }
+        try FileManager.default.createDirectory(at: OCR.folder, withIntermediateDirectories: true)
+        try JSONEncoder().encode([OCRLine(text: "segreto", box: .zero)]).write(to: outside)
+        #expect(await OCR.lines("../" + outside.deletingPathExtension().lastPathComponent, image: { nil }).isEmpty)
     }
 }

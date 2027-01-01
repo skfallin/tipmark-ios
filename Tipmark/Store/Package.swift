@@ -34,8 +34,13 @@ struct Package: Sendable {
     func content() throws -> NoteContent { try JSONDecoder().decode(NoteContent.self, from: Data(contentsOf: contentURL)) }
     var hasContent: Bool { FileManager.default.fileExists(atPath: contentURL.path) }
 
+    /// Inizia con uno SHA-256 e non contiene «/» né NUL. Si guardano i byte: «/» seguito da un accento per Swift è un altro carattere.
+    static func isBlob(_ id: BlobID) -> Bool {
+        let b = Array(id.utf8)
+        return b.count >= 64 && b.prefix(64).allSatisfy { (48...57).contains($0) || (97...102).contains($0) } && !b.contains(47) && !b.contains(0)
+    }
     func blobURL(_ id: BlobID) throws -> URL {
-        guard id == (id as NSString).lastPathComponent, !id.hasPrefix(".") else { throw PackageError.corrupt(id) }
+        guard Self.isBlob(id) else { throw PackageError.corrupt(id) }
         return blobsURL.appending(path: id)
     }
     func data(_ id: BlobID) throws -> Data {
@@ -57,7 +62,7 @@ struct Package: Sendable {
     func write(content: NoteContent) throws { try checkWritable(); try replace(contentURL, with: content) }
 
     @discardableResult func put(_ data: Data, ext: String) throws -> BlobID {
-        let id = Self.hash(data) + "." + ext, u = blobsURL.appending(path: id), fm = FileManager.default
+        let id = Self.hash(data) + "." + ext, u = try blobURL(id), fm = FileManager.default
         if let size = try? u.resourceValues(forKeys: [.fileSizeKey]).fileSize, size == data.count { return id }
         try fm.createDirectory(at: blobsURL, withIntermediateDirectories: true)
         try commit(data, to: u) { guard Self.hash($0) == Self.hash(data) else { throw PackageError.corrupt(id) } }
@@ -155,7 +160,7 @@ struct Package: Sendable {
     // MARK: pulizia
     func blobNames() throws -> [BlobID] {
         guard FileManager.default.fileExists(atPath: blobsURL.path) else { return [] }
-        return try FileManager.default.contentsOfDirectory(atPath: blobsURL.path).filter { !$0.hasPrefix(".") }
+        return try FileManager.default.contentsOfDirectory(atPath: blobsURL.path).filter(Self.isBlob)
     }
     /// Se un manifesto non si legge non si cancella niente.
     func collectGarbage(now: Date = .now) throws {

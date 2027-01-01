@@ -1,0 +1,94 @@
+name: Tipmark
+options:
+  deploymentTarget: { iOS: "27.2" }
+  developmentLanguage: it
+packages:
+  SwiftMath: { url: https://github.com/mgriebling/SwiftMath, exactVersion: 1.8.1 }
+configFiles: { Debug: Config.xcconfig, Release: Config.xcconfig }
+settings:
+  base:
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: NO
+targets:
+  Tipmark:
+    type: application
+    platform: iOS
+    sources: [Tipmark, Widget/Feed.swift]
+    dependencies: [{ package: SwiftMath }, { target: TipmarkWidget }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Xcode expands variables in plist values but not in keys: the preprocessor fills in ICLOUD_CONTAINER.
+        INFOPLIST_PREPROCESS: YES
+        INFOPLIST_PREPROCESSOR_DEFINITIONS: ICLOUD_CONTAINER=iCloud.$(APP_ID)
+        INFOPLIST_OTHER_PREPROCESSOR_FLAGS: -traditional
+    entitlements:
+      path: Tipmark/Tipmark.entitlements
+      properties:
+        com.apple.security.application-groups: [group.$(APP_ID)]
+        com.apple.developer.icloud-container-identifiers: [iCloud.$(APP_ID)]
+        com.apple.developer.icloud-services: [CloudDocuments]
+        com.apple.developer.ubiquity-container-identifiers: [iCloud.$(APP_ID)]
+    info:
+      path: Tipmark/Info.plist
+      properties:
+        CFBundleDisplayName: Tipmark
+        AppGroup: group.$(APP_ID)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        CADisableMinimumFrameDurationOnPhone: true
+        UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: true }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIBackgroundModes: [audio]
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Per scattare foto da mettere nelle note.
+        NSMicrophoneUsageDescription: Per registrare audio mentre scrivi.
+        NSSpeechRecognitionUsageDescription: Per trascrivere le registrazioni sul telefono.
+        NSFaceIDUsageDescription: Per aprire le note che hai bloccato.
+        NSLocalNetworkUsageDescription: Per usare un modello AI sul tuo computer, se lo configuri.
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Documenti
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.adobe.pdf, public.image, public.text, public.data]
+        LSSupportsOpeningDocumentsInPlace: true
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: $(APP_ID).elemento
+            UTTypeDescription: Elemento di Tipmark
+            UTTypeConformsTo: [com.apple.package, public.composite-content]
+            UTTypeTagSpecification: { public.filename-extension: [tipmark] }
+        CFBundleURLTypes: [{ CFBundleURLName: $(APP_ID), CFBundleURLSchemes: [tipmark] }]
+        NSUbiquitousContainers:
+          ICLOUD_CONTAINER: { NSUbiquitousContainerIsDocumentScopePublic: false, NSUbiquitousContainerName: Tipmark, NSUbiquitousContainerSupportedFolderLevels: Any }
+  TipmarkWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID).widget } }
+    entitlements:
+      path: Widget/Widget.entitlements
+      properties: { com.apple.security.application-groups: [group.$(APP_ID)] }
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Tipmark
+        AppGroup: group.$(APP_ID)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+  TipmarkTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies: [{ target: Tipmark }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID).tests } }
+schemes:
+  Tipmark:
+    build: { targets: { Tipmark: all, TipmarkTests: [test] } }
+    test: { targets: [TipmarkTests] }

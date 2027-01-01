@@ -1,0 +1,4 @@
+// Your own values go in Local.xcconfig, which Git ignores. See README.
+APP_ID = com.example.tipmark
+DEVELOPMENT_TEAM =
+#include? "Local.xcconfig"

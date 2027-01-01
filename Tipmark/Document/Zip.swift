@@ -1,0 +1,85 @@
+import Foundation
+import zlib
+
+/// Archivio ZIP senza compressione: basta per i DOCX e per esportare più file insieme.
+enum Zip {
+    static func write(_ files: [(name: String, data: Data)]) -> Data {
+        var body = Data(), directory = Data()
+        func le<T: FixedWidthInteger>(_ v: T, _ d: inout Data) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }
+        for f in files {
+            let name = Data(f.name.utf8), at = UInt32(body.count), size = UInt32(f.data.count)
+            let sum = UInt32(f.data.withUnsafeBytes { crc32(0, $0.bindMemory(to: UInt8.self).baseAddress, uInt($0.count)) })
+            // Versione 2.0, nomi in UTF-8, nessuna compressione, 1 gennaio 1980.
+            func common(_ d: inout Data) { le(UInt16(20), &d); le(UInt16(0x0800), &d); le(UInt16(0), &d); le(UInt16(0), &d); le(UInt16(33), &d); le(sum, &d); le(size, &d); le(size, &d); le(UInt16(name.count), &d); le(UInt16(0), &d) }
+            le(UInt32(0x04034b50), &body); common(&body); body.append(name); body.append(f.data)
+            le(UInt32(0x02014b50), &directory); le(UInt16(20), &directory); common(&directory)
+            le(UInt16(0), &directory); le(UInt16(0), &directory); le(UInt16(0), &directory); le(UInt32(0), &directory); le(at, &directory); directory.append(name)
+        }
+        let start = UInt32(body.count), n = UInt16(files.count)
+        body.append(directory)
+        le(UInt32(0x06054b50), &body); le(UInt16(0), &body); le(UInt16(0), &body); le(n, &body); le(n, &body); le(UInt32(directory.count), &body); le(start, &body); le(UInt16(0), &body)
+        return body
+    }
+
+    /// Legge un archivio che può venire da fuori: niente percorsi che escono dalla cartella, solo file normali, somme di controllo verificate. Con `dir` nil controlla e basta.
+    /// shortcut: fino a 4 GB, da estendere a Zip64 quando una libreria li supera.
+    static func unpack(_ file: URL, into dir: URL?) throws {
+        let d = try Data(contentsOf: file, options: .alwaysMapped)
+        func num(_ at: Int, _ n: Int) throws -> Int {
+            guard at >= 0, at + n <= d.count else { throw ZipError.broken }
+            return (0..<n).reduce(0) { $0 | Int(d[at + $1]) << (8 * $1) }
+        }
+        guard d.count >= 22, let end = try stride(from: d.count - 22, through: max(0, d.count - 22 - 65_535), by: -1).first(where: { try num($0, 4) == 0x06054b50 }) else { throw ZipError.broken }
+        let count = try num(end + 10, 2); var at = try num(end + 16, 4)
+        guard count != 0xffff, at != 0xffff_ffff else { throw ZipError.tooBig }
+        for _ in 0..<count {
+            guard try num(at, 4) == 0x02014b50 else { throw ZipError.broken }
+            let method = try num(at + 10, 2), sum = try num(at + 16, 4), packed = try num(at + 20, 4), size = try num(at + 24, 4), n = try num(at + 28, 2), head = try num(at + 42, 4)
+            guard packed != 0xffff_ffff, size != 0xffff_ffff, head != 0xffff_ffff else { throw ZipError.tooBig }
+            guard at + 46 + n <= d.count, let name = String(data: d[(at + 46)..<(at + 46 + n)], encoding: .utf8) else { throw ZipError.broken }
+            // Il nome non ha una somma di controllo, ma è scritto due volte: se le copie non coincidono, il file tornerebbe con un altro nome.
+            guard try num(head, 4) == 0x04034b50, try num(head + 26, 2) == n, head + 30 + n <= d.count, d[(head + 30)..<(head + 30 + n)] == d[(at + 46)..<(at + 46 + n)] else { throw ZipError.broken }
+            at += 46 + n + (try num(at + 30, 2)) + (try num(at + 32, 2))
+            if name.hasSuffix("/") { continue }
+            guard !name.isEmpty, !name.contains("\0"), name.split(separator: "/", omittingEmptySubsequences: false).allSatisfy({ !["", ".", ".."].contains($0) }) else { throw ZipError.broken }
+            let from = head + 30 + n + (try num(head + 28, 2))
+            guard from + packed <= d.count else { throw ZipError.broken }
+            var out: FileHandle?
+            if let u = dir?.appending(path: name) {
+                try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try Data().write(to: u, options: .withoutOverwriting); out = try FileHandle(forWritingTo: u)
+            }
+            defer { try? out?.close() }
+            var crc = crc32(0, nil, 0), done = 0
+            func take(_ b: UnsafeRawBufferPointer) throws {
+                done += b.count; guard done <= size else { throw ZipError.broken }
+                crc = crc32(crc, b.bindMemory(to: UInt8.self).baseAddress, uInt(b.count))
+                try autoreleasepool { try out?.write(contentsOf: Data(b)) }
+            }
+            try d.withUnsafeBytes { all in
+                let input = UnsafeRawBufferPointer(rebasing: all[from..<(from + packed)]), room = 262_144
+                switch method {
+                case 0: for i in stride(from: 0, to: packed, by: room) { try take(UnsafeRawBufferPointer(rebasing: input[i..<min(i + room, packed)])) }
+                case 8:
+                    var z = z_stream(), buffer = [UInt8](repeating: 0, count: room), r = Z_OK
+                    guard inflateInit2_(&z, -MAX_WBITS, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else { throw ZipError.broken }
+                    defer { inflateEnd(&z) }
+                    z.next_in = UnsafeMutablePointer(mutating: input.bindMemory(to: UInt8.self).baseAddress); z.avail_in = uInt(packed)
+                    while r == Z_OK {
+                        let got = buffer.withUnsafeMutableBufferPointer { b in z.next_out = b.baseAddress; z.avail_out = uInt(room); r = inflate(&z, Z_NO_FLUSH); return room - Int(z.avail_out) }
+                        try buffer.withUnsafeBytes { try take(UnsafeRawBufferPointer(rebasing: $0[..<got])) }
+                    }
+                    guard r == Z_STREAM_END else { throw ZipError.broken }
+                default: throw ZipError.broken
+                }
+            }
+            guard done == size, Int(crc) == sum else { throw ZipError.broken }
+        }
+        // Se l'indice non finisce dove deve, il numero dei file è sbagliato e ne mancherebbe qualcuno.
+        guard at == end else { throw ZipError.broken }
+    }
+}
+enum ZipError: LocalizedError {
+    case broken, tooBig
+    var errorDescription: String? { self == .broken ? "Questo file di backup è rovinato o non è di Tipmark." : "La libreria supera i 4 GB: troppo per un solo file. Usa il backup in una cartella." }
+}

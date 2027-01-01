@@ -22,11 +22,11 @@ enum Calculator {
     }
 
     private struct Parser {
-        private var c: [Character], i = 0
+        private let c: [Character], comma: Bool
+        private var i = 0
         init(_ s: String, _ comma: Bool) {
-            let dots = comma && s.contains(",") // con la virgola decimale, i punti separano le migliaia
-            let commas = !comma && !s.contains(/,(?!\d{3}(?!\d))/) // col punto, le virgole solo davanti a tre cifre: "1,5" resta uno e mezzo
-            c = s.compactMap { switch $0 { case " ": nil; case ".": dots ? nil : ","; case ",": commas ? nil : ","; case "*", "·": "×"; case "/", ":": "÷"; case "−", "–": "-"; default: $0 } }
+            self.comma = comma
+            c = s.compactMap { switch $0 { case " ": nil; case "*", "·": "×"; case "/", ":": "÷"; case "−", "–": "-"; default: $0 } }
         }
         var next: Character? { i < c.count ? c[i] : nil }
         private mutating func take(_ x: Character) -> Bool { if next == x { i += 1; return true }; return false }
@@ -68,9 +68,12 @@ enum Calculator {
             if take("√") { return try real(primary().squareRoot()) }
             for (name, f) in Self.functions where c[i...].starts(with: name) { i += name.count; return try real(f(primary())) }
             if take("e") { return M_E }
-            guard n.isNumber || n == "," else { throw CalculatorError.broken }
+            guard n.isNumber || n == "," || n == "." else { throw CalculatorError.broken }
             var s = ""
-            while let d = next, d.isASCII, d.isNumber || d == "," { s.append(d == "," ? "." : d); i += 1 }
+            while let d = next, d.isASCII, d.isNumber || d == "," || d == "." { s.append(comma && d == "," ? "." : comma && d == "." ? "," : d); i += 1 }
+            // Qui il punto è il decimale e la virgola separa le migliaia; una virgola sola fuori posto, come "1,5" o "0,125", vale da decimale.
+            if s.wholeMatch(of: /[1-9]\d{0,2}(,\d{3})+(\.\d*)?/) != nil { s.replace(",", with: "") }
+            else if s.contains(",") { guard !s.contains(".") else { throw CalculatorError.broken }; s.replace(",", with: ".") }
             if take("E") { s += take("-") ? "E-" : "E"; while let d = next, d.isASCII, d.isNumber { s.append(d); i += 1 } }
             guard let v = Double(s) else { throw CalculatorError.broken }
             return v

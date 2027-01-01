@@ -3,10 +3,10 @@ import Speech
 
 /// Trascrizione sul telefono: l'audio non esce mai dal dispositivo.
 enum Transcriber {
-    struct Unavailable: LocalizedError { var errorDescription: String? { "La trascrizione non è disponibile su questo dispositivo per la tua lingua." } }
+    struct Unavailable: LocalizedError { var errorDescription: String? { String(localized: "La trascrizione non è disponibile su questo dispositivo per la tua lingua.") } }
     private static func module() async throws -> any SpeechModule {
-        // Prima l'italiano: `Locale.current` segue la lingua dichiarata dall'app, non quella di chi parla.
-        for l in ([Locale(identifier: "it_IT")] + Locale.preferredLanguages.map(Locale.init(identifier:))) {
+        // Le lingue del telefono, in ordine: `Locale.current` segue quella dell'app, non quella di chi parla.
+        for l in (Locale.preferredLanguages + ["it_IT"]).map(Locale.init(identifier:)) {
             if SpeechTranscriber.isAvailable, let x = await SpeechTranscriber.supportedLocale(equivalentTo: l) { return SpeechTranscriber(locale: x, preset: .transcription) }
             if let x = await DictationTranscriber.supportedLocale(equivalentTo: l) { return DictationTranscriber(locale: x, preset: .longDictation) }
         }

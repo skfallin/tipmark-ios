@@ -7,13 +7,13 @@ struct ItemEditor: View {
     @Environment(AppModel.self) private var app
     @State private var name = ""
     @State private var tag = ""
-    private static let icons = [("folder.fill", "Cartella"), ("star.fill", "Stella"), ("heart.fill", "Cuore"), ("book.fill", "Libro"), ("graduationcap.fill", "Scuola"), ("briefcase.fill", "Lavoro"), ("hammer.fill", "Martello"), ("paintbrush.fill", "Pennello"), ("lightbulb.fill", "Idea"), ("camera.fill", "Fotocamera"), ("music.note", "Musica"), ("airplane", "Aereo"), ("house.fill", "Casa"), ("cart.fill", "Carrello"), ("leaf.fill", "Foglia"), ("flag.fill", "Bandiera"), ("bolt.fill", "Fulmine"), ("gamecontroller.fill", "Giochi"), ("dumbbell.fill", "Palestra"), ("fork.knife", "Cibo")]
+    private static let icons = [("folder.fill", String(localized: "Cartella")), ("star.fill", String(localized: "Stella")), ("heart.fill", String(localized: "Cuore")), ("book.fill", String(localized: "Libro")), ("graduationcap.fill", String(localized: "Scuola")), ("briefcase.fill", String(localized: "Lavoro")), ("hammer.fill", String(localized: "Martello")), ("paintbrush.fill", String(localized: "Pennello")), ("lightbulb.fill", String(localized: "Idea")), ("camera.fill", String(localized: "Fotocamera")), ("music.note", String(localized: "Musica")), ("airplane", String(localized: "Aereo")), ("house.fill", String(localized: "Casa")), ("cart.fill", String(localized: "Carrello")), ("leaf.fill", String(localized: "Foglia")), ("flag.fill", String(localized: "Bandiera")), ("bolt.fill", String(localized: "Fulmine")), ("gamecontroller.fill", String(localized: "Giochi")), ("dumbbell.fill", String(localized: "Palestra")), ("fork.knife", String(localized: "Cibo"))]
     var body: some View {
         if let i = app.library.items[id] {
             Panel(title: i.kind.title) {
                 Form {
                     TextField("Nome", text: $name).onSubmit(rename)
-                    Section("Colore") { ColorRow(colors: Palette.colors, selected: i.color, none: "Senza colore") { c in edit { $0.color = c } } }
+                    Section("Colore") { ColorRow(colors: Palette.colors, selected: i.color, none: String(localized: "Senza colore")) { c in edit { $0.color = c } } }
                     if i.kind == .folder {
                         Section("Icona") {
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 44))]) {
@@ -47,7 +47,7 @@ struct MovePicker: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     var body: some View {
-        Panel(title: "Sposta in") {
+        Panel(title: String(localized: "Sposta in")) {
             List {
                 Button { go(nil) } label: { Label("Libreria", systemImage: "books.vertical") }
                 OutlineGroup(app.library.tree(without: id, open: app.lock.opened), children: \.children) { n in Button { go(n.id) } label: { FolderLabel(item: n.item) } }
@@ -94,7 +94,7 @@ struct FileScreen: View {
         .navigationTitle(app.library.items[id]?.name ?? "").navigationBarTitleDisplayMode(.inline)
         .toolbar { if let url { ToolbarItem(placement: .topBarTrailing) { ShareLink(item: url) } } }
         .task(id: id) {
-            guard let i = app.library.items[id], let b = i.original else { problem = "Manca il file originale."; return }
+            guard let i = app.library.items[id], let b = i.original else { problem = String(localized: "Manca il file originale."); return }
             do { url = try Exporter.temp(try app.library.package(id).data(b), name: i.name, ext: (b as NSString).pathExtension) } catch { problem = error.localizedDescription }
         }
     }

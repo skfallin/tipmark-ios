@@ -42,11 +42,11 @@ struct PinEditor: View {
     var body: some View {
         if let i = c.session.content.pins.firstIndex(where: { $0.id == id }) {
             let p = c.session.content.pins[i]
-            Panel(title: "Puntina") {
+            Panel(title: String(localized: "Puntina")) {
                 Form {
                     TextField("Nome (facoltativo)", text: Binding(get: { p.name }, set: { v in edit { $0.name = v } }))
-                    ColorRow(colors: Palette.colors, selected: p.color, none: "Senza colore") { v in edit { $0.color = v } }
-                    Button("Elimina puntina", systemImage: "trash", role: .destructive) { dismiss(); c.session.edit("Elimina puntina") { $0.content.pins.removeAll { $0.id == id } } }.tint(.red)
+                    ColorRow(colors: Palette.colors, selected: p.color, none: String(localized: "Senza colore")) { v in edit { $0.color = v } }
+                    Button("Elimina puntina", systemImage: "trash", role: .destructive) { dismiss(); c.session.edit(String(localized: "Elimina puntina")) { $0.content.pins.removeAll { $0.id == id } } }.tint(.red)
                 }
             }.presentationDetents([.height(280), .medium])
         }
@@ -59,15 +59,15 @@ struct PinList: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         let pins = c.session.content.pins
-        Panel(title: "Puntine") {
+        Panel(title: String(localized: "Puntine")) {
             List {
                 ForEach(pins) { p in
                     Button { dismiss(); c.go(to: p) } label: {
-                        Label { Text(p.name.isEmpty ? "Senza nome" : p.name).foregroundStyle(p.name.isEmpty ? .secondary : .primary) } icon: { Image(systemName: "mappin.circle.fill").foregroundStyle(Color(hex: p.color) ?? .secondary) }
+                        Label { Text(p.name.isEmpty ? String(localized: "Senza nome") : p.name).foregroundStyle(p.name.isEmpty ? .secondary : .primary) } icon: { Image(systemName: "mappin.circle.fill").foregroundStyle(Color(hex: p.color) ?? .secondary) }
                     }.foregroundStyle(.primary)
                     .swipeActions(edge: .leading) { Button("Modifica", systemImage: "pencil") { c.sheet = .pin(p.id) } }
                 }
-                .onDelete { s in let ids = s.map { pins[$0].id }; c.session.edit("Elimina puntina") { $0.content.pins.removeAll { ids.contains($0.id) } } }
+                .onDelete { s in let ids = s.map { pins[$0].id }; c.session.edit(String(localized: "Elimina puntina")) { $0.content.pins.removeAll { ids.contains($0.id) } } }
                 .onMove { a, b in c.session.quiet { $0.pins.move(fromOffsets: a, toOffset: b) } }
             }
             .overlay { if pins.isEmpty { ContentUnavailableView("Nessuna puntina", systemImage: "mappin", description: Text("Tieni premuto un dito sulla nota, oppure usa il pulsante qui sotto.")) } }
@@ -84,11 +84,11 @@ struct LayersPanel: View {
     @State private var deleting: UUID?
     var body: some View {
         let s = c.session, layers = Array(s.content.layers.reversed())
-        Panel(title: "Livelli") {
+        Panel(title: String(localized: "Livelli")) {
             List {
                 Section {
                     ForEach(layers) { l in row(l) }
-                        .onMove { a, b in s.edit("Riordina livelli") { n in var r = Array(n.content.layers.reversed()); r.move(fromOffsets: a, toOffset: b); n.content.layers = r.reversed() } }
+                        .onMove { a, b in s.edit(String(localized: "Riordina livelli")) { n in var r = Array(n.content.layers.reversed()); r.move(fromOffsets: a, toOffset: b); n.content.layers = r.reversed() } }
                 } footer: { Text("Il primo in elenco copre quelli sotto. Tocca un livello per lavorarci.") }
                 if !c.selection.isEmpty {
                     Section("Sposta la selezione su") { ForEach(layers) { l in Button(l.name) { c.moveSelection(to: l.id) }.disabled(l.locked) } }
@@ -129,14 +129,14 @@ struct LayersPanel: View {
     private func change(_ id: UUID, _ f: (inout NoteLayer) -> Void) { c.session.quiet { n in if let i = n.layers.firstIndex(where: { $0.id == id }) { f(&n.layers[i]) } } }
     private func add() {
         let used = Set(c.session.content.layers.map(\.name)); var n = c.session.content.layers.count + 1
-        while used.contains("Livello \(n)") { n += 1 }
-        c.session.edit("Nuovo livello") { s in
-            let l = NoteLayer(name: "Livello \(n)"), at = (s.content.layers.firstIndex { $0.id == s.content.activeLayer } ?? s.content.layers.count - 1) + 1
+        while used.contains(String(localized: "Livello \(n)")) { n += 1 }
+        c.session.edit(String(localized: "Nuovo livello")) { s in
+            let l = NoteLayer(name: String(localized: "Livello \(n)")), at = (s.content.layers.firstIndex { $0.id == s.content.activeLayer } ?? s.content.layers.count - 1) + 1
             s.content.layers.insert(l, at: at); s[l.id] = .init(); s.content.activeLayer = l.id
         }
     }
     private func remove(_ id: UUID) {
-        c.session.edit("Elimina livello") { s in
+        c.session.edit(String(localized: "Elimina livello")) { s in
             guard s.content.layers.count > 1, let i = s.content.layers.firstIndex(where: { $0.id == id }) else { return }
             s.content.layers.remove(at: i); s.content.objects.removeAll { $0.layer == id }
             if s.content.activeLayer == id { s.content.activeLayer = s.content.layers[max(i - 1, 0)].id }
@@ -155,16 +155,16 @@ struct PaperForm: View {
                 Slider(value: $paper.spacing, in: 14...80, step: 2) { Text("Passo") } minimumValueLabel: { Image(systemName: "square.grid.4x3.fill") } maximumValueLabel: { Image(systemName: "square.grid.2x2") }
                     .accessibilityValue("\(Int(paper.spacing)) punti")
             }
-            Section("Colore delle righe") { ColorRow(colors: Palette.colors, selected: paper.lineColor, none: "Automatico") { paper.lineColor = $0 } }
+            Section("Colore delle righe") { ColorRow(colors: Palette.colors, selected: paper.lineColor, none: String(localized: "Automatico")) { paper.lineColor = $0 } }
         }
-        Section { ColorRow(colors: Palette.papers, selected: paper.color, none: "Automatico") { paper.color = $0 } } header: { Text("Colore della carta") } footer: { Text("Automatico segue l'aspetto chiaro o scuro del telefono.") }
+        Section { ColorRow(colors: Palette.papers, selected: paper.color, none: String(localized: "Automatico")) { paper.color = $0 } } header: { Text("Colore della carta") } footer: { Text("Automatico segue l'aspetto chiaro o scuro del telefono.") }
     }
 }
 struct PaperPanel: View {
     let c: CanvasController
     var body: some View {
         let free = c.session.content.layout == .infinite
-        Panel(title: "Carta") { Form { PaperForm(paper: Binding(get: { c.session.content.paper }, set: { p in c.session.quiet { $0.paper = p } }), styles: PaperStyle.allCases.filter { !free || !$0.needsPage }) } }
+        Panel(title: String(localized: "Carta")) { Form { PaperForm(paper: Binding(get: { c.session.content.paper }, set: { p in c.session.quiet { $0.paper = p } }), styles: PaperStyle.allCases.filter { !free || !$0.needsPage }) } }
     }
 }
 
@@ -174,31 +174,31 @@ struct PagesPanel: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         let pages = c.session.content.pages
-        Panel(title: "Pagine") {
+        Panel(title: String(localized: "Pagine")) {
             List {
                 ForEach(Array(pages.enumerated()), id: \.element.id) { i, p in
                     Button { dismiss(); go(i) } label: {
                         HStack { PageThumb(session: c.session, index: i).frame(width: 60, height: 80); Text("Pagina \(i + 1)"); Spacer() }.contentShape(.rect)
                     }.buttonStyle(.plain)
-                    .swipeActions(edge: .leading) { Button("Duplica", systemImage: "plus.square.on.square") { c.session.edit("Duplica pagina") { PageLayout.duplicate(&$0, page: i) } } }
+                    .swipeActions(edge: .leading) { Button("Duplica", systemImage: "plus.square.on.square") { c.session.edit(String(localized: "Duplica pagina")) { PageLayout.duplicate(&$0, page: i) } } }
                     .contextMenu {
-                        Button("Duplica", systemImage: "plus.square.on.square") { c.session.edit("Duplica pagina") { PageLayout.duplicate(&$0, page: i) } }
+                        Button("Duplica", systemImage: "plus.square.on.square") { c.session.edit(String(localized: "Duplica pagina")) { PageLayout.duplicate(&$0, page: i) } }
                         Button("Aggiungi dopo", systemImage: "doc.badge.plus") { add(after: i) }
                         if pages.count > 1 { Button("Elimina", systemImage: "trash", role: .destructive) { deleting = [i] } }
                     }
                 }
-                .onMove { a, b in c.session.arrange("Riordina pagine") { $0.move(fromOffsets: a, toOffset: b) } }
+                .onMove { a, b in c.session.arrange(String(localized: "Riordina pagine")) { $0.move(fromOffsets: a, toOffset: b) } }
                 .onDelete { if pages.count > 1 { deleting = $0 } }
             }
             .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Aggiungi pagina", systemImage: "plus") { add(after: pages.count - 1) }.disabled(c.session.readOnly) } }
             .confirmationDialog("Eliminare la pagina con ciò che contiene?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
-                Button("Elimina pagina", role: .destructive) { if let d = deleting { c.session.arrange("Elimina pagina") { $0.remove(atOffsets: d) } } }
+                Button("Elimina pagina", role: .destructive) { if let d = deleting { c.session.arrange(String(localized: "Elimina pagina")) { $0.remove(atOffsets: d) } } }
             }
         }
     }
     private func go(_ i: Int) { let r = c.stage.pages; if r.indices.contains(i) { c.stage.go(to: CGPoint(x: r[i].midX, y: r[i].minY + min(r[i].height, c.stage.visibleRect.height) / 2), zoom: c.stage.fitZoom, animated: true) } }
     private func add(after i: Int) {
-        c.session.arrange("Aggiungi pagina") { $0.insert(Page(size: $0.indices.contains(i) ? $0[i].size : Page().size), at: i + 1) }
+        c.session.arrange(String(localized: "Aggiungi pagina")) { $0.insert(Page(size: $0.indices.contains(i) ? $0[i].size : Page().size), at: i + 1) }
     }
 }
 struct PageThumb: View {
@@ -220,7 +220,7 @@ struct VersionsPanel: View {
     @State private var loaded = false
     @State private var problem: String?
     var body: some View {
-        Panel(title: "Versioni") {
+        Panel(title: String(localized: "Versioni")) {
             List(dates, id: \.self) { d in NavigationLink(d.formatted(date: .abbreviated, time: .shortened)) { VersionPreview(s: s, done: done, date: d) } }
                 .overlay { if let problem { ContentUnavailableView("Versioni non leggibili", systemImage: "exclamationmark.triangle", description: Text(problem)) } else if loaded, dates.isEmpty { ContentUnavailableView("Ancora nessuna versione", systemImage: "clock.arrow.circlepath", description: Text("Se ne salva una ogni 5 minuti di lavoro e quando chiudi la nota.")) } }
                 .task { try? await s.flush(); do { dates = try s.package.versions() } catch { problem = error.localizedDescription }; loaded = true }

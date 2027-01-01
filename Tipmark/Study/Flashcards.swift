@@ -2,7 +2,7 @@ import SwiftUI
 import PencilKit
 
 enum Grade: CaseIterable { case again, hard, good, easy
-    var title: String { switch self { case .again: "Ripeti"; case .hard: "Difficile"; case .good: "Bene"; case .easy: "Facile" } }
+    var title: String { switch self { case .again: String(localized: "voto.ripeti", defaultValue: "Ripeti"); case .hard: String(localized: "Difficile"); case .good: String(localized: "Bene"); case .easy: String(localized: "Facile") } }
     var tint: Color { switch self { case .again: .red; case .hard: .orange; case .good: .green; case .easy: .blue } }
 }
 enum Review {
@@ -21,7 +21,7 @@ enum Review {
         n.due = n.interval == 0 ? now : Calendar.current.date(byAdding: .day, value: n.interval, to: day) ?? now
         return n
     }
-    static func wait(_ days: Int) -> String { days == 0 ? "Fra poco" : days == 1 ? "1 giorno" : days < 60 ? "\(days) giorni" : days < 730 ? "\(days / 30) mesi" : "\(days / 365) anni" }
+    static func wait(_ days: Int) -> String { days == 0 ? String(localized: "Fra poco") : days == 1 ? String(localized: "1 giorno") : days < 60 ? String(localized: "\(days) giorni") : days < 730 ? String(localized: "\(days / 30) mesi") : String(localized: "\(days / 365) anni") }
 }
 extension Flashcard { func isDue(_ now: Date = .now) -> Bool { due <= now } }
 
@@ -64,7 +64,7 @@ struct CardsPanel: View {
     @State private var started = false
     var body: some View {
         let cards = s.content.cards, due = cards.filter { $0.isDue() }
-        Panel(title: "Flashcard") {
+        Panel(title: String(localized: "Flashcard")) {
             List {
                 if !cards.isEmpty {
                     Section {
@@ -77,10 +77,10 @@ struct CardsPanel: View {
                             HStack {
                                 VStack(alignment: .leading) { Text(c.front).lineLimit(2); Text(c.back).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
                                 Spacer()
-                                Text(c.isDue() ? "Da ripassare" : c.due.formatted(.dateTime.day().month())).font(.caption).foregroundStyle(c.isDue() ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                                Text(c.isDue() ? String(localized: "Da ripassare") : c.due.formatted(.dateTime.day().month())).font(.caption).foregroundStyle(c.isDue() ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                             }.contentShape(.rect)
                         }.buttonStyle(.plain).disabled(s.readOnly)
-                    }.onDelete(perform: s.readOnly ? nil : { i in let ids = Set(i.map { cards[$0].id }); s.edit("Elimina flashcard") { $0.content.cards.removeAll { ids.contains($0.id) } } })
+                    }.onDelete(perform: s.readOnly ? nil : { i in let ids = Set(i.map { cards[$0].id }); s.edit(String(localized: "Elimina flashcard")) { $0.content.cards.removeAll { ids.contains($0.id) } } })
                     if !s.readOnly { Button("Nuova flashcard", systemImage: "plus") { page = .card(nil) } }
                 }
             }
@@ -94,7 +94,7 @@ struct CardsPanel: View {
         }
     }
     private func save(_ c: Flashcard) {
-        s.edit("Flashcard") { n in if let i = n.content.cards.firstIndex(where: { $0.id == c.id }) { n.content.cards[i] = c } else { n.content.cards.append(c) } }
+        s.edit(String(localized: "Flashcard")) { n in if let i = n.content.cards.firstIndex(where: { $0.id == c.id }) { n.content.cards[i] = c } else { n.content.cards.append(c) } }
     }
 }
 private struct CardEditor: View {

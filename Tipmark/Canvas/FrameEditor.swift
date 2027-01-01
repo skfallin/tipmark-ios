@@ -1,12 +1,12 @@
 import SwiftUI
 
 extension CanvasController {
-    static let ratios: [(name: String, value: Double?)] = [("Libera", nil), ("1:1", 1), ("4:3", 4 / 3), ("16:9", 16 / 9), ("A4", 794 / 1123)]
+    static let ratios: [(name: String, value: Double?)] = [(String(localized: "Libera"), nil), ("1:1", 1), ("4:3", 4 / 3), ("16:9", 16 / 9), ("A4", 794 / 1123)]
     /// Nuova cornice al centro di ciò che si vede.
     func newFrame() {
         let v = stage.visibleRect, s = CGSize(width: v.width * 0.7, height: min(v.height * 0.55, v.width * 0.7))
-        let f = ExportFrame(name: "Cornice \(session.content.frames.count + 1)", rect: CGRect(center: v.mid, size: s))
-        session.edit("Nuova cornice") { $0.content.frames.append(f) }
+        let f = ExportFrame(name: String(localized: "Cornice \(session.content.frames.count + 1)"), rect: CGRect(center: v.mid, size: s))
+        session.edit(String(localized: "Nuova cornice")) { $0.content.frames.append(f) }
         edit(frame: f)
     }
     func set(ratio r: Double?) {
@@ -24,8 +24,8 @@ struct FrameBar: View {
     var body: some View {
         if let f = c.frame {
             HStack(spacing: 14) {
-                Menu { Picker("Proporzioni", selection: Binding(get: { f.ratio }, set: { c.set(ratio: $0) })) { ForEach(CanvasController.ratios, id: \.name) { Text($0.name).tag($0.value) } } } label: { Label(CanvasController.ratios.first { $0.value == f.ratio }?.name ?? "Libera", systemImage: "aspectratio") }
-                Button("Elimina cornice", systemImage: "trash", role: .destructive) { c.stopFrame(); c.session.edit("Elimina cornice") { $0.content.frames.removeAll { $0.id == f.id } } }.labelStyle(.iconOnly)
+                Menu { Picker("Proporzioni", selection: Binding(get: { f.ratio }, set: { c.set(ratio: $0) })) { ForEach(CanvasController.ratios, id: \.name) { Text($0.name).tag($0.value) } } } label: { Label(CanvasController.ratios.first { $0.value == f.ratio }?.name ?? String(localized: "Libera"), systemImage: "aspectratio") }
+                Button("Elimina cornice", systemImage: "trash", role: .destructive) { c.stopFrame(); c.session.edit(String(localized: "Elimina cornice")) { $0.content.frames.removeAll { $0.id == f.id } } }.labelStyle(.iconOnly)
                 Button("Esporta", systemImage: "square.and.arrow.up") { c.exporting = .frame(f.id); c.stopFrame(); c.sheet = .export }
                 Button("Fine") { c.stopFrame() }.fontWeight(.semibold)
             }.padding(.horizontal, 18).frame(minHeight: 48).glassEffect()
@@ -59,7 +59,7 @@ struct ExportPanel: View {
     private struct Key: Equatable { var t: ExportTarget, f: ExportFormat, p: Bool, c: Bool, n: Bool, frames: [ExportFrame] }
     var body: some View {
         let note = c.session.content
-        Panel(title: "Esporta") {
+        Panel(title: String(localized: "Esporta")) {
             Form {
                 Section {
                     ZStack {
@@ -98,14 +98,14 @@ struct ExportPanel: View {
         file = nil; problem = nil
         try? await Task.sleep(for: .milliseconds(250)); if Task.isCancelled { return }
         let snap = c.session.snapshot, rs = rects
-        guard let first = rs.first, first.width > 0, first.height > 0 else { preview = nil; problem = "Qui non c'è niente da esportare."; return }
+        guard let first = rs.first, first.width > 0, first.height > 0 else { preview = nil; problem = String(localized: "Qui non c'è niente da esportare."); return }
         let clear = clear && format == .png
         preview = await NoteRenderer.image(snap, rect: first, scale: 900 / max(first.width, first.height), paper: paper && !clear, transparent: clear, tapes: tapes)
         if Task.isCancelled { return }
         do {
             let u = try await Exporter.file(snap, name: c.session.item.name, format: format, rects: rs, paper: paper && !clear, transparent: clear, tapes: tapes)
             if !Task.isCancelled { file = u }
-        } catch { problem = "Esportazione non riuscita. " + error.localizedDescription }
+        } catch { problem = String(localized: "Esportazione non riuscita. ") + error.localizedDescription }
     }
 }
 

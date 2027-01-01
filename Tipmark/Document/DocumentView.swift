@@ -43,14 +43,14 @@ struct DocumentView: View {
             switch s {
             case .table(let id): TableEditor(rows: rows(id)) { e.save(.table($0), in: id) }
             case .equation(let id): LatexEditor(text: e.block(id)?.text ?? "") { e.save(.equation, text: $0, in: id) }
-            case .link: LinkEditor(note: "Il link va sul testo selezionato, o al cursore.") { e.addLink($0) }
+            case .link: LinkEditor(note: String(localized: "Il link va sul testo selezionato, o al cursore.")) { e.addLink($0) }
             case .versions: VersionsPanel(s: e.session) { e.sheet = nil }
             case .cards(let t): CardsPanel(s: e.session, draft: t)
             case .send: SendView(s: e.session)
             case .ask:
                 let s = e.session, part = e.selected
-                AskView(hint: "Il documento è vuoto", load: { (part ?? s.content.blocks.map(\.plain).filter { !$0.isEmpty }.joined(separator: "\n"), nil) }, insert: s.readOnly ? nil : { e.insert(paragraphs: $0) }, addCards: s.readOnly ? nil : { new in s.edit("Flashcard") { $0.content.cards += new } })
-            case .export(let u): Panel(title: "Esporta") {
+                AskView(hint: String(localized: "Il documento è vuoto"), load: { (part ?? s.content.blocks.map(\.plain).filter { !$0.isEmpty }.joined(separator: "\n"), nil) }, insert: s.readOnly ? nil : { e.insert(paragraphs: $0) }, addCards: s.readOnly ? nil : { new in s.edit(String(localized: "Flashcard")) { $0.content.cards += new } })
+            case .export(let u): Panel(title: String(localized: "Esporta")) {
                 List { ShareLink(item: u) { Label(u.lastPathComponent, systemImage: "square.and.arrow.up") } }
             }.presentationDetents([.medium])
             }
@@ -113,7 +113,7 @@ private struct InsertMenu: View {
 private struct BlockBar: View {
     let e: DocEditor
     @Binding var pickPhotos: Bool
-    private static let kinds: [(String, String, Block.Kind)] = [("Testo", "text.alignleft", .paragraph), ("Titolo 1", "1.square", .heading(1)), ("Titolo 2", "2.square", .heading(2)), ("Titolo 3", "3.square", .heading(3)), ("Elenco puntato", "list.bullet", .bullet), ("Elenco numerato", "list.number", .numbered), ("Attività", "checklist", .task(done: false)), ("Citazione", "text.quote", .quote), ("Codice", "curlybraces", .code)]
+    private static let kinds: [(String, String, Block.Kind)] = [(String(localized: "Testo"), "text.alignleft", .paragraph), (String(localized: "Titolo 1"), "1.square", .heading(1)), (String(localized: "Titolo 2"), "2.square", .heading(2)), (String(localized: "Titolo 3"), "3.square", .heading(3)), (String(localized: "Elenco puntato"), "list.bullet", .bullet), (String(localized: "Elenco numerato"), "list.number", .numbered), (String(localized: "Attività"), "checklist", .task(done: false)), (String(localized: "Citazione"), "text.quote", .quote), (String(localized: "Codice"), "curlybraces", .code)]
     var body: some View {
         if let id = e.editing, let b = e.block(id) {
             let image = b.blob != nil
@@ -121,14 +121,14 @@ private struct BlockBar: View {
                     if !image {
                         Menu { ForEach(Self.kinds, id: \.0) { k in Button(k.0, systemImage: k.1) { e.setKind(k.2, of: id) } } } label: { icon(Self.kinds.first { $0.2 == b.kind }?.1 ?? "checklist") }.accessibilityLabel("Tipo di riga")
                     }
-                    button("Grassetto", "bold") { e.wrap("**") }
-                    button("Corsivo", "italic") { e.wrap("*") }
-                    button("Barrato", "strikethrough") { e.wrap("~~") }
-                    button("Codice in linea", "chevron.left.forwardslash.chevron.right") { e.wrap("`") }
+                    button(String(localized: "Grassetto"), "bold") { e.wrap("**") }
+                    button(String(localized: "Corsivo"), "italic") { e.wrap("*") }
+                    button(String(localized: "Barrato"), "strikethrough") { e.wrap("~~") }
+                    button(String(localized: "Codice in linea"), "chevron.left.forwardslash.chevron.right") { e.wrap("`") }
                     links(b)
-                    if b.isList { button("Meno rientro", "decrease.indent") { e.indent(id, -1) }; button("Più rientro", "increase.indent") { e.indent(id, 1) } }
+                    if b.isList { button(String(localized: "Meno rientro"), "decrease.indent") { e.indent(id, -1) }; button(String(localized: "Più rientro"), "increase.indent") { e.indent(id, 1) } }
                     Menu { BlockActions(e: e, id: id) } label: { icon("arrow.up.arrow.down") }.accessibilityLabel("Sposta o elimina la riga")
-                    button("Chiudi la tastiera", "keyboard.chevron.compact.down") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+                    button(String(localized: "Chiudi la tastiera"), "keyboard.chevron.compact.down") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
                 }.padding(.horizontal, 6)
             ViewThatFits(in: .horizontal) { row; ScrollView(.horizontal, showsIndicators: false) { row } }
                 .fixedSize(horizontal: false, vertical: true)
@@ -137,7 +137,7 @@ private struct BlockBar: View {
     }
     @ViewBuilder private func links(_ b: Block) -> some View {
         let l = Inline.runs(b.text).compactMap { $0.link.flatMap(Links.url) }
-        if l.isEmpty { button("Link", "link") { e.sheet = .link } } else {
+        if l.isEmpty { button(String(localized: "Link"), "link") { e.sheet = .link } } else {
             Menu {
                 ForEach(Array(Set(l)).sorted { $0.absoluteString < $1.absoluteString }, id: \.self) { u in Button("Apri \(u.host() ?? "")", systemImage: "safari") { UIApplication.shared.open(u) } }
                 Button("Nuovo link", systemImage: "plus") { e.sheet = .link }
@@ -168,14 +168,14 @@ private struct BlockRow: View {
         switch block.kind {
         case .rule: BlockPicture(block: block, assets: e.session.assets).padding(.vertical, 6).contentShape(.rect)
             .contextMenu { BlockActions(e: e, id: block.id) }.accessibilityElement(children: .ignore).accessibilityLabel("Divisore").accessibilityActions { BlockActions(e: e, id: block.id) }
-        case .table: open("Tabella") { e.sheet = .table(block.id) }
-        case .equation: open("Formula") { e.sheet = .equation(block.id) }
+        case .table: open(String(localized: "Tabella")) { e.sheet = .table(block.id) }
+        case .equation: open(String(localized: "Formula")) { e.sheet = .equation(block.id) }
         case .image:
             VStack(alignment: .leading, spacing: 2) {
                 BlockPicture(block: block, assets: e.session.assets).contextMenu { BlockActions(e: e, id: block.id) }
                 ZStack(alignment: .topLeading) {
                     if block.text.isEmpty { Text("Didascalia").font(.footnote).foregroundStyle(.tertiary).padding(.top, 4).accessibilityHidden(true) }
-                    BlockText(e: e, block: block, label: "Didascalia")
+                    BlockText(e: e, block: block, label: String(localized: "Didascalia"))
                 }
             }.padding(.vertical, 6)
         default:
@@ -239,7 +239,7 @@ private struct BlockPicture: View {
             if let im = ObjectRenderer.latex(block.text, size: 22, color: c) { Image(uiImage: im).resizable().scaledToFit().frame(maxWidth: im.size.width, maxHeight: im.size.height).frame(maxWidth: .infinity) }
             else { Text(block.text).font(.body.monospaced()).foregroundStyle(.secondary) }
         case .image(let b):
-            if let im = b.flatMap({ assets.image($0) }) { Image(uiImage: im).resizable().scaledToFit().frame(maxWidth: im.size.width, maxHeight: 520, alignment: .leading).clipShape(.rect(cornerRadius: 10)).accessibilityLabel(block.text.isEmpty ? "Immagine" : block.plain) }
+            if let im = b.flatMap({ assets.image($0) }) { Image(uiImage: im).resizable().scaledToFit().frame(maxWidth: im.size.width, maxHeight: 520, alignment: .leading).clipShape(.rect(cornerRadius: 10)).accessibilityLabel(block.text.isEmpty ? String(localized: "Immagine") : block.plain) }
             else { Label("Immagine non disponibile", systemImage: "photo.badge.exclamationmark").foregroundStyle(.secondary) }
         default: EmptyView()
         }

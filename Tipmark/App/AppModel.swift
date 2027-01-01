@@ -85,7 +85,7 @@ enum LibrarySheet: Identifiable, Hashable { case edit(UUID), move(UUID), newNote
     }
     private func finish(_ s: NoteSession) async {
         if await s.close() { return }
-        unsaved[s.id] = s; error = "«\(lock.title(s.item))» non è ancora salvata. " + (s.error ?? "")
+        unsaved[s.id] = s; error = String(localized: "«\(lock.title(s.item))» non è ancora salvata. ") + (s.error ?? "")
     }
     private func closeGone() {
         if let e = document, !path.contains(e.session.id) {
@@ -136,7 +136,7 @@ enum LibrarySheet: Identifiable, Hashable { case edit(UUID), move(UUID), newNote
     func newNote(_ name: String = "", layout: NoteLayout = .infinite, paper: Paper = Paper(), in parent: UUID?) {
         attempt {
             let n = name.trimmingCharacters(in: .whitespaces)
-            let i = try library.create(.note, name: n.isEmpty ? "Nota del " + Date.now.formatted(.dateTime.day().month(.wide)) : n, in: parent, content: NoteContent(layout: layout, paper: paper))
+            let i = try library.create(.note, name: n.isEmpty ? String(localized: "Nota del ") + Date.now.formatted(.dateTime.day().month(.wide)) : n, in: parent, content: NoteContent(layout: layout, paper: paper))
             path.append(i.id)
         }
     }
@@ -145,7 +145,7 @@ enum LibrarySheet: Identifiable, Hashable { case edit(UUID), move(UUID), newNote
     }
     func addDocument(name: String = "", text: String = "", in parent: UUID? = nil) throws -> Item {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines), b = Markdown.parse(text, image: { _ in nil })
-        return try library.create(.document, name: n.isEmpty ? "Documento del " + Date.now.formatted(.dateTime.day().month(.wide)) : n, in: parent, content: NoteContent(blocks: b.isEmpty ? [Block()] : b))
+        return try library.create(.document, name: n.isEmpty ? String(localized: "Documento del ") + Date.now.formatted(.dateTime.day().month(.wide)) : n, in: parent, content: NoteContent(blocks: b.isEmpty ? [Block()] : b))
     }
     /// PDF che aspettano la password.
     var closed: [(data: Data, name: String, parent: UUID?)] = []
@@ -158,11 +158,11 @@ enum LibrarySheet: Identifiable, Hashable { case edit(UUID), move(UUID), newNote
     func guarded(_ ids: [UUID], _ why: String, _ f: @escaping () throws -> Void) { Task { if await lock.allows(ids, why) { attempt(f) } } }
     func unlockPDF(_ password: String) {
         guard let p = closed.first else { return }
-        guard let d = PDFImport.unlock(p.data, password) else { error = "La password di «\(p.name)» non è giusta."; return }
+        guard let d = PDFImport.unlock(p.data, password) else { error = String(localized: "La password di «\(p.name)» non è giusta."); return }
         closed.removeFirst(); attempt { try addPDF(d, p.name, p.parent) }
     }
     private func addPDF(_ d: Data, _ name: String, _ parent: UUID?) throws { _ = try library.create(.pdf, name: name, in: parent, content: try PDFImport.content(d), original: (d, "pdf")) }
-    func newFolder(in parent: UUID?) { attempt { sheet = .edit(try library.create(.folder, name: "Nuova cartella", in: parent).id) } }
+    func newFolder(in parent: UUID?) { attempt { sheet = .edit(try library.create(.folder, name: String(localized: "Nuova cartella"), in: parent).id) } }
     func importFiles(_ urls: [URL], in parent: UUID?) async {
         for u in urls {
             let scoped = u.startAccessingSecurityScopedResource(); defer { if scoped { u.stopAccessingSecurityScopedResource() } }
@@ -178,7 +178,7 @@ enum LibrarySheet: Identifiable, Hashable { case edit(UUID), move(UUID), newNote
                     _ = try library.create(.document, name: name, in: parent, content: NoteContent(blocks: b.isEmpty ? [Block()] : b))
                 }
                 else { _ = try library.create(.file, name: name, in: parent, original: (d, ext.isEmpty ? "dat" : ext)) }
-            } catch { self.error = "«\(u.lastPathComponent)» non importato. " + error.localizedDescription }
+            } catch { self.error = String(localized: "«\(u.lastPathComponent)» non importato. ") + error.localizedDescription }
         }
         refreshIndex()
     }
@@ -186,7 +186,7 @@ enum LibrarySheet: Identifiable, Hashable { case edit(UUID), move(UUID), newNote
 
 enum PDFImport {
     enum Problem: LocalizedError { case unreadable, protected
-        var errorDescription: String? { self == .protected ? "Il PDF è protetto da password." : "Il PDF non si legge." } }
+        var errorDescription: String? { self == .protected ? String(localized: "Il PDF è protetto da password.") : String(localized: "Il PDF non si legge.") } }
     /// Copia senza password, uguale nelle pagine. Nil se la password è sbagliata.
     static func unlock(_ d: Data, _ password: String) -> Data? {
         guard let doc = PDFDocument(data: d), doc.unlock(withPassword: password) else { return nil }

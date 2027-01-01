@@ -38,16 +38,16 @@ import SwiftUI
         let old = blocks[i]
         if typed, old.kind == .paragraph || old.kind == .bullet {
             if let (m, k) = Self.marks.first(where: { t.hasPrefix($0.0) && !old.text.hasPrefix($0.0) }), old.kind == .paragraph || k == .task(done: false) {
-                edit("Stile") { $0[i].kind = k; $0[i].text = String(t.dropFirst(m.count)) }
+                edit(String(localized: "Stile")) { $0[i].kind = k; $0[i].text = String(t.dropFirst(m.count)) }
                 return go(to: id)
             }
             if t == "---", old.kind == .paragraph {
                 let next = Block()
-                edit("Linea") { $0[i].kind = .rule; $0[i].text = ""; $0.insert(next, at: i + 1) }
+                edit(String(localized: "Linea")) { $0[i].kind = .rule; $0[i].text = ""; $0.insert(next, at: i + 1) }
                 return go(to: next.id)
             }
         }
-        session.edit("Testo", merging: id) { $0.content.blocks[i].text = t }
+        session.edit(String(localized: "Testo"), merging: id) { $0.content.blocks[i].text = t }
     }
     func split(_ id: UUID, at r: NSRange) {
         guard let i = index(id), let at = Range(r, in: blocks[i].text) else { return }
@@ -59,7 +59,7 @@ import SwiftUI
         case .task: next.kind = .task(done: false); next.indent = b.indent
         default: break
         }
-        edit("Nuova riga") { $0[i].text = String(b.text[..<at.lowerBound]); $0.insert(next, at: i + 1) }
+        edit(String(localized: "Nuova riga")) { $0[i].text = String(b.text[..<at.lowerBound]); $0.insert(next, at: i + 1) }
         go(to: next.id)
     }
     /// Cancella premuto all'inizio del blocco.
@@ -72,11 +72,11 @@ import SwiftUI
         guard i > 0 else { return }
         let p = blocks[i - 1]
         switch p.kind {
-        case .rule: edit("Elimina linea") { $0.remove(at: i - 1) }
-        case .table, .equation, .image: if b.text.isEmpty { edit("Elimina riga") { $0.remove(at: i) } }
+        case .rule: edit(String(localized: "Elimina linea")) { $0.remove(at: i - 1) }
+        case .table, .equation, .image: if b.text.isEmpty { edit(String(localized: "Elimina riga")) { $0.remove(at: i) } }
         default:
             let caret = p.text.utf16.count
-            edit("Unisci") { $0[i - 1].text += b.text; $0.remove(at: i) }
+            edit(String(localized: "Unisci")) { $0[i - 1].text += b.text; $0.remove(at: i) }
             go(to: p.id, caret)
         }
     }
@@ -90,7 +90,7 @@ import SwiftUI
         new[0].id = b.id
         let last = new[new.count - 1], caret = last.text.utf16.count
         switch last.kind { case .table, .rule, .equation: if !tail.isEmpty { new.append(Block(text: tail)) }; default: new[new.count - 1].text += tail }
-        edit("Incolla") { $0.replaceSubrange(i...i, with: new) }
+        edit(String(localized: "Incolla")) { $0.replaceSubrange(i...i, with: new) }
         go(to: new[new.count - 1].id, new.last?.id == last.id ? caret : 0)
     }
     /// Mette o toglie un segno attorno alla selezione (grassetto, corsivo, codice).
@@ -118,28 +118,28 @@ import SwiftUI
     // MARK: blocchi
     func setKind(_ k: Block.Kind, of id: UUID) {
         guard let i = index(id) else { return }
-        edit("Stile") { $0[i].kind = k; if !$0[i].isList { $0[i].indent = 0 } }
+        edit(String(localized: "Stile")) { $0[i].kind = k; if !$0[i].isList { $0[i].indent = 0 } }
     }
     func indent(_ id: UUID, _ by: Int) {
         guard let i = index(id), blocks[i].isList else { return }
         // Non più di un passo oltre la voce sopra.
         let top = i > 0 && blocks[i - 1].isList ? blocks[i - 1].indent + 1 : 0
-        edit("Rientro") { $0[i].indent = max(0, min($0[i].indent + by, max(top, by < 0 ? 8 : 0), 8)) }
+        edit(String(localized: "Rientro")) { $0[i].indent = max(0, min($0[i].indent + by, max(top, by < 0 ? 8 : 0), 8)) }
     }
     func move(_ id: UUID, _ by: Int) {
         guard let i = index(id), blocks.indices.contains(i + by) else { return }
-        edit("Sposta") { $0.swapAt(i, i + by) }
+        edit(String(localized: "Sposta")) { $0.swapAt(i, i + by) }
     }
     func delete(_ id: UUID) {
         guard let i = index(id) else { return }
-        edit("Elimina") { $0.remove(at: i) }
+        edit(String(localized: "Elimina")) { $0.remove(at: i) }
         if editing == id { go(to: blocks[max(0, i - 1)].id, .max) }
     }
     /// Aggiunge sotto al blocco in cui si scrive, o in fondo; un paragrafo vuoto lascia il posto.
     func insert(_ b: Block) {
         let i = last.flatMap(index) ?? blocks.count - 1, empty = blocks[i].kind == .paragraph && blocks[i].text.isEmpty
         let next = Block(), text = b.kind == .paragraph, needs = i == blocks.count - 1 && !text
-        edit("Inserisci") { $0.replaceSubrange((empty ? i : i + 1)..<(i + 1), with: [b]); if needs { $0.append(next) } }
+        edit(String(localized: "Inserisci")) { $0.replaceSubrange((empty ? i : i + 1)..<(i + 1), with: [b]); if needs { $0.append(next) } }
         if needs { go(to: next.id) } else if text { go(to: b.id, .max) }
     }
     /// Una riga, un paragrafo; tutto insieme si annulla in un colpo.
@@ -147,16 +147,16 @@ import SwiftUI
         let new = t.components(separatedBy: .newlines).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.map { Block(text: $0) }
         guard let end = new.last else { return }
         let i = last.flatMap(index) ?? blocks.count - 1, empty = blocks[i].kind == .paragraph && blocks[i].text.isEmpty
-        edit("Inserisci") { $0.replaceSubrange((empty ? i : i + 1)..<(i + 1), with: new) }
+        edit(String(localized: "Inserisci")) { $0.replaceSubrange((empty ? i : i + 1)..<(i + 1), with: new) }
         go(to: end.id, .max)
     }
     /// Un paragrafo nuovo in fondo.
     func append() { last = blocks.last?.id; insert(Block()) }
     func save(_ k: Block.Kind, text: String = "", in id: UUID?) {
-        if let id, let i = index(id) { edit("Modifica") { $0[i].kind = k; $0[i].text = text } } else { insert(Block(kind: k, text: text)) }
+        if let id, let i = index(id) { edit(String(localized: "Modifica")) { $0[i].kind = k; $0[i].text = text } } else { insert(Block(kind: k, text: text)) }
     }
     func insertImage(_ d: Data) async {
-        guard Assets.size(of: d) != nil else { session.error = "Questo file non è un'immagine leggibile."; return }
+        guard Assets.size(of: d) != nil else { session.error = String(localized: "Questo file non è un'immagine leggibile."); return }
         do { insert(Block(kind: .image(try await session.put(d, ext: Assets.type(of: d))))) } catch { session.error = error.localizedDescription }
     }
 
@@ -169,6 +169,6 @@ import SwiftUI
             let text = Data(Markdown.write(blocks).utf8), images = Set(blocks.compactMap(\.blob)).sorted()
             if images.isEmpty { sheet = .export(try Exporter.temp(text, name: name, ext: "md")) }
             else { sheet = .export(try Exporter.temp(Zip.write([(FileName.safe(name, ext: "md"), text)] + images.map { ($0, try p.data($0)) }), name: name, ext: "zip")) }
-        } catch { session.error = "Esportazione non riuscita. " + error.localizedDescription }
+        } catch { session.error = String(localized: "Esportazione non riuscita. ") + error.localizedDescription }
     }
 }

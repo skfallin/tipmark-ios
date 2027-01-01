@@ -65,7 +65,7 @@ import Observation
     /// Cambiamento fatto dalla penna. `first` è falso per gli aggiornamenti dello stesso gesto.
     func ink(_ layer: UUID, _ d: PKDrawing, first: Bool = true) {
         guard !closed, canDraw(on: layer) else { onChange?(); return }
-        if first { register(state, "Tratto") }
+        if first { register(state, String(localized: "Tratto")) }
         let before = state[layer]
         state[layer] = d
         state.refreshInkNodes(layer, before: before)
@@ -81,7 +81,7 @@ import Observation
         let old = state
         var new = state
         let r = change(&new)
-        for l in broken.keys where new.revision[l] != old.revision[l] { error = "Questo livello non si può modificare finché il suo contenuto manca."; return nil }
+        for l in broken.keys where new.revision[l] != old.revision[l] { error = String(localized: "Questo livello non si può modificare finché il suo contenuto manca."); return nil }
         guard new.content != old.content || new.revision != old.revision else { return r }
         state = new
         if let key, let b = burst, b.key == key, b.at + .seconds(1) > .now {} else { register(old, name) }
@@ -147,7 +147,7 @@ import Observation
         do { try await t.value; if error?.hasPrefix(Self.saveFailed) == true { error = nil } }
         catch { self.error = Self.saveFailed + error.localizedDescription; throw error }
     }
-    static let saveFailed = "Salvataggio non riuscito, le modifiche restano qui e riprovo. "
+    static let saveFailed = String(localized: "Salvataggio non riuscito, le modifiche restano qui e riprovo. ")
     private func save() async throws {
         let s = state, g = generation, p = package, known = blobs, view = viewport, missing = Set(broken.keys)
         let version = Date().timeIntervalSince(lastVersion) > 300
@@ -178,7 +178,7 @@ import Observation
     }
     /// Cambia le pagine. Con un livello mancante no: al suo arrivo i tratti finirebbero sulla pagina sbagliata.
     func arrange(_ name: String, _ change: (inout [Page]) -> Void) {
-        guard broken.isEmpty else { error = "Le pagine non si possono cambiare finché manca il contenuto di un livello."; return }
+        guard broken.isEmpty else { error = String(localized: "Le pagine non si possono cambiare finché manca il contenuto di un livello."); return }
         edit(name) { s in var n = s.content.pages; change(&n); PageLayout.arrange(&s, pages: n) }
     }
     /// Falso se il disco non accetta il lavoro: la nota resta aperta in memoria e continua a provare.

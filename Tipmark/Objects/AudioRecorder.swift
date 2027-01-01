@@ -88,7 +88,7 @@ enum AudioUse {
     @concurrent private static func begin(_ r: AVAudioRecorder) async throws -> Date {
         let s = AVAudioSession.sharedInstance()
         try s.setCategory(.playAndRecord, options: [.defaultToSpeaker, .allowBluetoothHFP]); try s.setActive(true)
-        guard r.record() else { throw CocoaError(.fileWriteUnknown, userInfo: [NSLocalizedDescriptionKey: "Il microfono non è disponibile."]) }
+        guard r.record() else { throw CocoaError(.fileWriteUnknown, userInfo: [NSLocalizedDescriptionKey: String(localized: "Il microfono non è disponibile.")]) }
         return Date.now - r.currentTime
     }
     @concurrent private static func end(_ r: AVAudioRecorder) async {
@@ -104,7 +104,7 @@ enum AudioUse {
 extension CanvasController {
     func startRecording() async {
         guard recorder == nil, starting == nil, !session.readOnly else { return }
-        guard await AVAudioApplication.requestRecordPermission() else { session.error = "Tipmark non può usare il microfono. Puoi permetterlo in Impostazioni › App › Tipmark."; return }
+        guard await AVAudioApplication.requestRecordPermission() else { session.error = String(localized: "Tipmark non può usare il microfono. Puoi permetterlo in Impostazioni › App › Tipmark."); return }
         guard recorder == nil, starting == nil else { return }
         let turn = UUID(); starting = turn
         playback?.stop(); playback = nil
@@ -114,7 +114,7 @@ extension CanvasController {
             // Annullata, o nota chiusa, mentre il microfono si accendeva.
             guard starting == turn else { await r.stop(); try? FileManager.default.removeItem(at: r.file); return }
             starting = nil; recorder = r
-        } catch { guard starting == turn else { return }; starting = nil; session.error = "Registrazione non partita. " + error.localizedDescription }
+        } catch { guard starting == turn else { return }; starting = nil; session.error = String(localized: "Registrazione non partita. ") + error.localizedDescription }
     }
     func finishRecording() async {
         starting = nil
@@ -139,11 +139,11 @@ extension CanvasController {
             let b = try await session.put(try Data(contentsOf: sound, options: .mappedIfSafe), ext: sound.pathExtension)
             let l = session.content.layers.first { $0.id == session.content.activeLayer && session.state.isEditable($0.id) } ?? session.content.layers.first { session.state.isEditable($0.id) } ?? session.content.layers[0]
             let o = CanvasObject(layer: l.id, frame: CGRect(center: p, size: CGSize(width: 300, height: 48)), kind: .audio(AudioClip(blob: b, start: start, duration: d)))
-            guard session.edit("Audio", { $0.content.objects.append(o) }) != nil else { return }
+            guard session.edit(String(localized: "Audio"), { $0.content.objects.append(o) }) != nil else { return }
             try await session.flush()
             try? FileManager.default.removeItem(at: file)
             if await Transcriber.isReady { Task { await transcribe(o.id, asked: false) } }
-        } catch { session.error = "L'audio è al sicuro, ma non è entrato nella nota: riapri la nota per riprovare. " + error.localizedDescription }
+        } catch { session.error = String(localized: "L'audio è al sicuro, ma non è entrato nella nota: riapri la nota per riprovare. ") + error.localizedDescription }
     }
     /// `asked`: l'hai chiesto tu. Un tentativo automatico fallito non disturba.
     func transcribe(_ id: UUID, asked: Bool = true) async {
@@ -155,6 +155,6 @@ extension CanvasController {
                 guard let i = c.objects.firstIndex(where: { $0.id == id }), case .audio(var a) = c.objects[i].kind, a.transcript != t else { return }
                 a.transcript = t; c.objects[i].kind = .audio(a)
             }
-        } catch { if asked { session.error = "Trascrizione non riuscita. " + error.localizedDescription } }
+        } catch { if asked { session.error = String(localized: "Trascrizione non riuscita. ") + error.localizedDescription } }
     }
 }

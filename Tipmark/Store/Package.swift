@@ -5,10 +5,10 @@ enum PackageError: LocalizedError, Equatable {
     case newerFormat, missing(BlobID), corrupt(BlobID), noVersion
     var errorDescription: String? {
         switch self {
-        case .newerFormat: "Questa nota viene da una versione più recente di Tipmark. Puoi leggerla ma non modificarla."
-        case .missing: "Una parte della nota non è ancora su questo telefono. Se usi iCloud, attendi lo scaricamento."
-        case .corrupt: "Una parte della nota è rovinata. Prova a recuperarla da Versioni."
-        case .noVersion: "Questa versione non esiste più."
+        case .newerFormat: String(localized: "Questa nota viene da una versione più recente di Tipmark. Puoi leggerla ma non modificarla.")
+        case .missing: String(localized: "Una parte della nota non è ancora su questo telefono. Se usi iCloud, attendi lo scaricamento.")
+        case .corrupt: String(localized: "Una parte della nota è rovinata. Prova a recuperarla da Versioni.")
+        case .noVersion: String(localized: "Questa versione non esiste più.")
         }
     }
 }

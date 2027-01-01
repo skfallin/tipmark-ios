@@ -142,7 +142,7 @@ final class LayerStage: UIView, PKCanvasViewDelegate, UIGestureRecognizerDelegat
         // L'elastico porterebbe la tela attiva oltre un limite che le altre non superano.
         c.bouncesZoom = false
         c.showsVerticalScrollIndicator = false; c.showsHorizontalScrollIndicator = false; c.scrollsToTop = false
-        c.isUserInteractionEnabled = false; c.accessibilityLabel = "Tela"
+        c.isUserInteractionEnabled = false; c.accessibilityLabel = String(localized: "Tela")
         c.bounds = rotor.bounds; c.center = rotor.bounds.mid
         rows[id] = r
         reset(r); return r

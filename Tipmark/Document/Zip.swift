@@ -101,9 +101,9 @@ enum ZipError: LocalizedError {
     case broken, tooBig, noRoom
     var errorDescription: String? {
         switch self {
-        case .broken: "Questo file di backup è rovinato o non è di Tipmark."
-        case .tooBig: "La libreria è troppo grande per un solo file. Usa il backup in una cartella."
-        case .noRoom: "Non c'è abbastanza spazio libero per aprire questo backup. Libera spazio e riprova."
+        case .broken: String(localized: "Questo file di backup è rovinato o non è di Tipmark.")
+        case .tooBig: String(localized: "La libreria è troppo grande per un solo file. Usa il backup in una cartella.")
+        case .noRoom: String(localized: "Non c'è abbastanza spazio libero per aprire questo backup. Libera spazio e riprova.")
         }
     }
 }

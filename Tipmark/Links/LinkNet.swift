@@ -2,7 +2,7 @@ import UIKit
 
 enum LinkError: LocalizedError {
     case noFolder
-    var errorDescription: String? { "Non riesco ad aprire la cartella di Obsidian. Sceglila di nuovo in Impostazioni, Collegamenti." }
+    var errorDescription: String? { String(localized: "Non riesco ad aprire la cartella di Obsidian. Sceglila di nuovo in Impostazioni, Collegamenti.") }
 }
 
 /// Ciò che si manda fuori: gli stessi blocchi dei documenti. Le immagini si preparano una alla volta.

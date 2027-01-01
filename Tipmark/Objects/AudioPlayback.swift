@@ -46,14 +46,14 @@ extension CanvasController {
 
     func play(_ id: UUID, at t: Double = 0) {
         guard case .audio(let a)? = object(id)?.kind else { return }
-        if recorder != nil || starting != nil { session.error = "Ferma la registrazione per riascoltare."; return }
+        if recorder != nil || starting != nil { session.error = String(localized: "Ferma la registrazione per riascoltare."); return }
         if playback?.id != id {
             playback?.stop()
             do {
                 playback = try AudioPlayback(id: id, file: session.package.blobURL(a.blob), timeline: AudioTimeline(clip: a, strokes: visibleStrokes)) { [weak self] s in
                     self?.stage.chrome.glow = s.map { UIBezierPath.line($0.samples(6)) }
                 }
-            } catch { playback = nil; session.error = "Audio non leggibile. " + error.localizedDescription; return }
+            } catch { playback = nil; session.error = String(localized: "Audio non leggibile. ") + error.localizedDescription; return }
         }
         playback?.seek(t); playback?.play()
     }
@@ -104,9 +104,9 @@ struct PlaybackBar: View {
         }.padding(.horizontal, 8).frame(maxWidth: 620).glassEffect(.regular, in: .rect(cornerRadius: 26))
     }
     @ViewBuilder private var transport: some View {
-            icon("Indietro di 10 secondi", "gobackward.10") { p.seek(p.time - 10) }
-            icon(p.playing ? "Pausa" : "Riproduci", p.playing ? "pause.fill" : "play.fill") { p.playing ? p.pause() : p.play() }
-            icon("Avanti di 10 secondi", "goforward.10") { p.seek(p.time + 10) }
+            icon(String(localized: "Indietro di 10 secondi"), "gobackward.10") { p.seek(p.time - 10) }
+            icon(p.playing ? String(localized: "Pausa") : String(localized: "Riproduci"), p.playing ? "pause.fill" : "play.fill") { p.playing ? p.pause() : p.play() }
+            icon(String(localized: "Avanti di 10 secondi"), "goforward.10") { p.seek(p.time + 10) }
     }
     private var slider: some View {
         HStack(spacing: 4) {
@@ -117,15 +117,15 @@ struct PlaybackBar: View {
     }
     @ViewBuilder private var extras: some View {
             Menu { Picker("Velocità", selection: $p.rate) { ForEach([Float(0.75), 1, 1.25, 1.5, 2], id: \.self) { Text("\($0.formatted())×").tag($0) } } } label: { Text("\(p.rate.formatted())×").font(.footnote).frame(minWidth: 44, minHeight: 44) }.accessibilityLabel("Velocità")
-            icon("Trascrizione", "text.quote") { c.sheet = .transcript(p.id) }
-            icon("Chiudi", "xmark") { c.stopPlayback() }
+            icon(String(localized: "Trascrizione"), "text.quote") { c.sheet = .transcript(p.id) }
+            icon(String(localized: "Chiudi"), "xmark") { c.stopPlayback() }
     }
     private func icon(_ t: String, _ s: String, _ f: @escaping () -> Void) -> some View { Button(t, systemImage: s, action: f).labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44).contentShape(.rect) }
 }
 struct TranscriptPanel: View {
     let c: CanvasController; let id: UUID
     var body: some View {
-        Panel(title: "Trascrizione") {
+        Panel(title: String(localized: "Trascrizione")) {
             List {
                 if case .audio(let a)? = c.object(id)?.kind {
                     if c.transcribing.contains(id) { HStack(spacing: 12) { ProgressView(); Text("Trascrivo sul telefono…") } }

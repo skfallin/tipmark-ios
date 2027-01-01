@@ -59,7 +59,7 @@
 
 Tipmark is a native notes app for iPhone, built around writing by hand. Notes stay on the device unless you turn on iCloud, a backup or the Obsidian export. There is no account and no Tipmark server.
 
-**The app's interface is in Italian only.** This README quotes labels as they appear, with a translation.
+**The app's interface is in English and Italian.** It follows the iPhone's language; any other language gets English.
 
 * **Notes**: infinite, vertical or paged canvas, and text documents with Markdown import/export and Word export. Ten papers, from grid to Cornell, weekly planner and music staff.
 * **Drawing**: layers, lasso, ruler and compass, shape correction, canvas rotation and pins.
@@ -117,7 +117,7 @@ There is no App Store version: you build Tipmark yourself with Xcode.
 To run the tests, create a simulator named `iPhone Duo`, then:
 
 ```sh
-./t.sh                    # all tests
+./t.sh                    # all tests, then the translation check
 ./t.sh ShapeFitterTests   # one suite
 ```
 
@@ -125,9 +125,9 @@ To run the tests, create a simulator named `iPhone Duo`, then:
 
 ## Usage
 
-Tap `+`, then `Nota` (Note), `Documento di testo` (Text document) or `Importa file` (Import file). `Nota con altra carta…` (Note with another paper) lets you pick the paper first.
+Tap `+`, then `Note`, `Text Document` or `Import File`. `Note with Other Paper…` lets you pick the paper first.
 
-Everything optional is in `Impostazioni` (Settings). API keys are stored in the iPhone's Keychain. `Privacy` shows the [privacy policy](PRIVACY.md).
+Everything optional is in `Settings`. API keys are stored in the iPhone's Keychain. `Privacy` shows the [privacy policy](PRIVACY.en.md) ([Italian](PRIVACY.md)).
 
 | To use | You need |
 | --- | --- |
@@ -153,7 +153,7 @@ See the [open issues](https://github.com/skfallin/tipmark-ios/issues) for propos
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome. For a large change, open an issue first. Comments in the code are in Italian.
+Bug reports, ideas and pull requests are welcome. For a large change, open an issue first. Comments in the code are in Italian. Text on screen is written in Italian in the code and translated in the `.xcstrings` catalogues.
 
 1. Fork the project
 2. Create your branch (`git checkout -b feature/my-change`)

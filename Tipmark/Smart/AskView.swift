@@ -34,7 +34,7 @@ struct AskView: View {
             Form {
                 if done { result } else { form }
             }
-            .navigationTitle(done ? task.title : "Chiedi all'AI").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(done ? task.title : String(localized: "Chiedi all'AI")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Chiudi", systemImage: "xmark") { dismiss() } }
                 if done { ToolbarItem(placement: .topBarTrailing) { Button("Nuova richiesta", systemImage: "arrow.counterclockwise") { answer = nil; cards = []; error = nil } } }
@@ -62,7 +62,7 @@ struct AskView: View {
             }.disabled(work == nil && !ready)
             if let error { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red).font(.callout) }
         } footer: {
-            Text(provider == .apple ? "Resta tutto su questo iPhone." : "Il contenuto qui sotto esce dall'iPhone e va a \(target.title)\(provider.model.isEmpty ? "" : ", modello \(provider.model)"). L'eventuale costo è sul tuo account.")
+            Text(provider == .apple ? "Resta tutto su questo iPhone." : "Il contenuto qui sotto esce dall'iPhone e va a \(target.title)\(provider.model.isEmpty ? "" : String(localized: ", modello \(provider.model)")). L'eventuale costo è sul tuo account.")
         }
         Section {
             if loading { HStack { ProgressView(); Text("Leggo il testo…").foregroundStyle(.secondary) } } else {
@@ -115,7 +115,7 @@ extension View {
             Button("Permetti e invia") { t.allow(); then(t) }
             Button("Annulla", role: .cancel) {}
         } message: { t in
-            Text("Per rispondere, \(t.title) riceve la tua domanda, il testo letto dalla selezione o da tutta la nota e, se c'è, l'immagine della selezione.\(t.isPlain ? " Il collegamento non è cifrato: chi è sulla stessa rete può leggere tutto." : "") Il permesso vale anche per le prossime richieste a questo servizio. Lo togli quando vuoi in Impostazioni, AI.")
+            Text("Per rispondere, \(t.title) riceve la tua domanda, il testo letto dalla selezione o da tutta la nota e, se c'è, l'immagine della selezione.\(t.isPlain ? String(localized: " Il collegamento non è cifrato: chi è sulla stessa rete può leggere tutto.") : "") Il permesso vale anche per le prossime richieste a questo servizio. Lo togli quando vuoi in Impostazioni, AI.")
         }
     }
 }
@@ -126,9 +126,9 @@ struct AISettingsView: View {
         Form {
             Section {
                 Picker("Di solito risponde", selection: $provider) { ForEach(AIProvider.allCases) { Text($0.title).tag($0) } }.onChange(of: provider) { _, p in AIProvider.chosen = p }
-            } footer: { Text(AppleEngine.missing() ?? "Il modello di Apple è pronto: gratuito e tutto sull'iPhone.") }
-            ServiceSection(provider: .anthropic, note: "Testo e immagini che mandi vanno ai server di Anthropic. Con i modelli Opus le richieste vengono conservate per 30 giorni.")
-            ServiceSection(provider: .openai, note: "Con un indirizzo diverso puoi usare un altro servizio compatibile, o un modello su un computer di casa (per esempio http://192.168.1.20:11434/v1). Ogni indirizzo ha la sua chiave.")
+            } footer: { Text(AppleEngine.missing() ?? String(localized: "Il modello di Apple è pronto: gratuito e tutto sull'iPhone.")) }
+            ServiceSection(provider: .anthropic, note: String(localized: "Testo e immagini che mandi vanno ai server di Anthropic. Con i modelli Opus le richieste vengono conservate per 30 giorni."))
+            ServiceSection(provider: .openai, note: String(localized: "Con un indirizzo diverso puoi usare un altro servizio compatibile, o un modello su un computer di casa (per esempio http://192.168.1.20:11434/v1). Ogni indirizzo ha la sua chiave."))
         }.navigationTitle("AI").navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -171,7 +171,7 @@ private struct ServiceSection: View {
                 }
             }
             if let status { Label(status.text, systemImage: status.ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill").foregroundStyle(status.ok ? .green : .red).font(.callout) }
-        } header: { Text(provider == .openai ? "OpenAI o compatibile" : provider.title) } footer: { Text(note + " La chiave resta nel portachiavi di questo iPhone.") }
+        } header: { Text(provider == .openai ? String(localized: "OpenAI o compatibile") : provider.title) } footer: { Text(note + String(localized: " La chiave resta nel portachiavi di questo iPhone.")) }
         .autocorrectionDisabled().textInputAutocapitalization(.never)
         .onAppear(perform: refresh)
     }
@@ -182,7 +182,7 @@ private struct ServiceSection: View {
     }
     private func saveAddress() {
         let a = address.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let u = OpenAIEngine.url(a.isEmpty ? OpenAIEngine.home : a) else { status = (false, "Indirizzo non valido. Serve https://, oppure http:// solo per un computer della rete di casa."); return }
+        guard let u = OpenAIEngine.url(a.isEmpty ? OpenAIEngine.home : a) else { status = (false, String(localized: "Indirizzo non valido. Serve https://, oppure http:// solo per un computer della rete di casa.")); return }
         address = u.absoluteString; AIProvider.address = address; status = nil; key = ""; refresh()
     }
     /// Chiede solo l'elenco dei modelli: non costa nulla.
@@ -192,7 +192,7 @@ private struct ServiceSection: View {
             defer { checking = false }
             do {
                 let m = try await provider.models(); guard account == provider.account else { return }
-                found = m; status = model.isEmpty ? (true, "Funziona. Ora scegli il modello dall'elenco qui sopra.") : m.isEmpty || m.contains(model) ? (true, "Funziona.") : (false, "Il collegamento funziona, ma il modello «\(model)» non è tra quelli disponibili: sceglilo dall'elenco.")
+                found = m; status = model.isEmpty ? (true, String(localized: "Funziona. Ora scegli il modello dall'elenco qui sopra.")) : m.isEmpty || m.contains(model) ? (true, String(localized: "Funziona.")) : (false, String(localized: "Il collegamento funziona, ma il modello «\(model)» non è tra quelli disponibili: sceglilo dall'elenco."))
             } catch { status = (false, error.localizedDescription) }
         }
     }

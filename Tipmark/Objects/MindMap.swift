@@ -10,7 +10,7 @@ extension CanvasController {
     }
     func newMap() {
         let style = TextStyle(size: 24, bold: true, background: Palette.papers[1].hex, alignment: 1), z = CGSize(width: 200, height: 50)
-        guard let o = insert(.text("", style), size: z, name: "Mappa mentale") else { return }
+        guard let o = insert(.text("", style), size: z, name: String(localized: "Mappa mentale")) else { return }
         session.quiet { c in if let i = c.objects.firstIndex(where: { $0.id == o.id }) { c.objects[i].node = MapNode() } }
         show(o.id); beginEditing(o.id)
     }
@@ -22,7 +22,7 @@ extension CanvasController {
         guard session.state.isEditable(l) else { session.error = Self.lockedLayer; return }
         var o = CanvasObject(layer: l, frame: CGRect(origin: .zero, size: CGSize(width: 60, height: 40)), kind: .text("", TextStyle()), node: MapNode(parent: id))
         o.fitHeight()
-        session.edit("Ramo") { s in
+        session.edit(String(localized: "Ramo")) { s in
             MapLayout.makeNodes(Selection(objects: [id]), in: &s)
             let all = s.content.objects, up = MapLayout.parents(all), kids = MapLayout.children(id, all), above = up[id].flatMap { q in all.first { $0.id == q } }
             // Dalla radice si va dal lato con meno rami, più in là si continua nello stesso verso.
@@ -44,7 +44,7 @@ extension CanvasController {
     }
     func toggleBranch(_ id: UUID) {
         select(Selection())
-        session.edit("Ramo") { s in
+        session.edit(String(localized: "Ramo")) { s in
             if let i = s.content.objects.firstIndex(where: { $0.id == id }) { s.content.objects[i].node?.collapsed.toggle() }
             MapLayout.arrange(&s, around: id)
         }
@@ -54,7 +54,7 @@ extension CanvasController {
         guard let sel = linking else { return }
         guard let o = hit(p), !o.isTape else { return }
         linking = nil
-        if session.edit("Collega", { MapLayout.link(sel, to: o.id, in: &$0) }) == false { session.error = "Un ramo non può dipendere da sé stesso o da un suo ramo." }
+        if session.edit(String(localized: "Collega"), { MapLayout.link(sel, to: o.id, in: &$0) }) == false { session.error = String(localized: "Un ramo non può dipendere da sé stesso o da un suo ramo.") }
     }
 
     var mapMenu: UIMenu? {
@@ -63,19 +63,19 @@ extension CanvasController {
         var out: [UIMenuElement] = []
         let all = session.content.objects, one = singleNode, loose = selection.objects.isEmpty
         if one != nil || loose {
-            out.append(act("Aggiungi un ramo", "arrow.turn.down.right") { c in
+            out.append(act(String(localized: "Aggiungi un ramo"), "arrow.turn.down.right") { c in
                 let sel = c.selection
-                if let id = one?.id ?? c.session.edit("Nodo", { MapLayout.makeNodes(sel, in: &$0) })?.first { c.addBranch(to: id) }
+                if let id = one?.id ?? c.session.edit(String(localized: "Nodo"), { MapLayout.makeNodes(sel, in: &$0) })?.first { c.addBranch(to: id) }
             })
         }
-        out.append(act("Collega a…", "point.topleft.down.to.point.bottomright.curvepath") { $0.startLinking() })
+        out.append(act(String(localized: "Collega a…"), "point.topleft.down.to.point.bottomright.curvepath") { $0.startLinking() })
         if let o = one, let n = o.node {
             if n.parent != nil {
-                out.append(act("Stacca", "scissors") { c in c.session.edit("Stacca") { s in if let i = s.content.objects.firstIndex(where: { $0.id == o.id }) { s.content.objects[i].node?.parent = nil } } })
+                out.append(act(String(localized: "Stacca"), "scissors") { c in c.session.edit(String(localized: "Stacca")) { s in if let i = s.content.objects.firstIndex(where: { $0.id == o.id }) { s.content.objects[i].node?.parent = nil } } })
             }
-            if !MapLayout.children(o.id, all).isEmpty { out.append(act(n.collapsed ? "Apri il ramo" : "Chiudi il ramo", n.collapsed ? "chevron.down.circle" : "chevron.up.circle") { $0.toggleBranch(o.id) }) }
-            out.append(act("Riordina la mappa", "rectangle.3.group") { c in c.session.edit("Riordina la mappa") { MapLayout.arrange(&$0, around: o.id, reset: true) } })
+            if !MapLayout.children(o.id, all).isEmpty { out.append(act(n.collapsed ? String(localized: "Apri il ramo") : String(localized: "Chiudi il ramo"), n.collapsed ? "chevron.down.circle" : "chevron.up.circle") { $0.toggleBranch(o.id) }) }
+            out.append(act(String(localized: "Riordina la mappa"), "rectangle.3.group") { c in c.session.edit(String(localized: "Riordina la mappa")) { MapLayout.arrange(&$0, around: o.id, reset: true) } })
         }
-        return UIMenu(title: "Mappa", image: UIImage(systemName: "point.3.connected.trianglepath.dotted"), children: out)
+        return UIMenu(title: String(localized: "Mappa"), image: UIImage(systemName: "point.3.connected.trianglepath.dotted"), children: out)
     }
 }

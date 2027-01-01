@@ -74,7 +74,7 @@ struct NoteContent: Codable, Equatable, Sendable {
     var viewport: Viewport?
 
     init(layout: NoteLayout = .infinite, paper: Paper = Paper(), blocks: [Block] = []) {
-        let first = NoteLayer(name: "Livello 1")
+        let first = NoteLayer(name: String(localized: "Livello 1"))
         self.layout = layout; self.paper = paper; self.blocks = blocks
         layers = [first]; activeLayer = first.id
         if layout == .paged { pages = [Page()] }

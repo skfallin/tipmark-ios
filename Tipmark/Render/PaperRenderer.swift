@@ -10,7 +10,7 @@ enum PaperMark: Equatable {
 
 /// La stessa carta a schermo e in esportazione.
 enum PaperRenderer {
-    static let days = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"]
+    static let days = [String(localized: "Lunedì"), String(localized: "Martedì"), String(localized: "Mercoledì"), String(localized: "Giovedì"), String(localized: "Venerdì"), String(localized: "Sabato"), String(localized: "Domenica")]
 
     /// `every` salta righe quando si è molto lontani.
     static func marks(_ p: Paper, page: CGRect, visible: CGRect, every: Int = 1) -> [PaperMark] {
@@ -105,8 +105,8 @@ enum PaperRenderer {
 extension PaperStyle {
     var title: String {
         switch self {
-        case .blank: "Bianca"; case .lines: "Righe"; case .grid: "Quadretti"; case .dots: "Puntini"; case .cornell: "Cornell"
-        case .weekly: "Settimana"; case .monthly: "Mese"; case .staff: "Pentagramma"; case .tablature: "Tablatura"; case .calligraphy: "Calligrafia"
+        case .blank: String(localized: "Bianca"); case .lines: String(localized: "Righe"); case .grid: String(localized: "Quadretti"); case .dots: String(localized: "Puntini"); case .cornell: String(localized: "Cornell")
+        case .weekly: String(localized: "Settimana"); case .monthly: String(localized: "Mese"); case .staff: String(localized: "Pentagramma"); case .tablature: String(localized: "Tablatura"); case .calligraphy: String(localized: "Calligrafia")
         }
     }
     /// Schemi che hanno senso solo su una pagina di dimensione fissa.

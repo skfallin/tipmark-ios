@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SortOrder: String, CaseIterable { case date, name, kind
-    var title: String { switch self { case .date: "Data"; case .name: "Nome"; case .kind: "Tipo" } }
+    var title: String { switch self { case .date: String(localized: "Data"); case .name: String(localized: "Nome"); case .kind: String(localized: "Tipo") } }
     func sort(_ l: [Item]) -> [Item] {
         l.sorted { a, b in
             if (a.kind == .folder) != (b.kind == .folder) { return a.kind == .folder }
@@ -12,7 +12,7 @@ enum SortOrder: String, CaseIterable { case date, name, kind
     }
 }
 extension ItemKind {
-    var title: String { switch self { case .folder: "Cartella"; case .note: "Nota"; case .pdf: "PDF"; case .document: "Documento"; case .file: "File" } }
+    var title: String { switch self { case .folder: String(localized: "Cartella"); case .note: String(localized: "Nota"); case .pdf: String(localized: "PDF"); case .document: String(localized: "Documento"); case .file: String(localized: "File") } }
     var symbol: String { switch self { case .folder: "folder.fill"; case .note: "scribble.variable"; case .pdf: "doc.richtext"; case .document: "doc.text"; case .file: "doc" } }
 }
 
@@ -40,15 +40,15 @@ struct PlaceView: View {
     private var parent: UUID? { if case .folder(let f) = place { f } else { nil } }
     private var title: String {
         switch place {
-        case .all: "Libreria"; case .recent: "Recenti"; case .favorites: "Preferiti"; case .tag(let t): "#" + t; case .trash: "Cestino"; case .search: "Cerca"; case .review: "Ripasso"
-        case .folder(let f): app.library.items[f]?.name ?? "Cartella"
+        case .all: String(localized: "Libreria"); case .recent: String(localized: "Recenti"); case .favorites: String(localized: "Preferiti"); case .tag(let t): "#" + t; case .trash: String(localized: "Cestino"); case .search: String(localized: "Cerca"); case .review: String(localized: "Ripasso")
+        case .folder(let f): app.library.items[f]?.name ?? String(localized: "Cartella")
         }
     }
     var body: some View {
         let items = items
         Group {
             if list {
-                List(items) { i in cell(i) { ItemRow(item: i) }.swipeActions { if place != .trash { Button("Cestina", systemImage: "trash", role: .destructive) { app.guarded([i.id], "Cestina «\(app.lock.title(i))»") { try app.library.trash(i.id) } } } } }.listStyle(.plain)
+                List(items) { i in cell(i) { ItemRow(item: i) }.swipeActions { if place != .trash { Button("Cestina", systemImage: "trash", role: .destructive) { app.guarded([i.id], String(localized: "Cestina «\(app.lock.title(i))»")) { try app.library.trash(i.id) } } } } }.listStyle(.plain)
             } else {
                 ScrollView { LazyVGrid(columns: [GridItem(.adaptive(minimum: 140, maximum: 220), spacing: 16, alignment: .top)], spacing: 22) { ForEach(items) { i in cell(i) { ItemCard(item: i) } } }.padding() }
             }
@@ -60,10 +60,10 @@ struct PlaceView: View {
             switch r { case .success(let u): Task { await app.importFiles(u, in: parent) }; case .failure(let e): app.error = e.localizedDescription }
         }
         .confirmationDialog("Svuotare il cestino? Non si potrà tornare indietro.", isPresented: $emptying, titleVisibility: .visible) {
-            Button("Svuota cestino", role: .destructive) { let all = app.library.trashed.map(\.id); app.guarded(all, "Svuota il cestino") { for i in all { try app.library.deleteForever(i) } } }
+            Button("Svuota cestino", role: .destructive) { let all = app.library.trashed.map(\.id); app.guarded(all, String(localized: "Svuota il cestino")) { for i in all { try app.library.deleteForever(i) } } }
         }
         .confirmationDialog("Eliminare «\(erasing.map(app.lock.title) ?? "")» per sempre?", isPresented: Binding(get: { erasing != nil }, set: { if !$0 { erasing = nil } }), titleVisibility: .visible) {
-            Button("Elimina per sempre", role: .destructive) { if let i = erasing { app.guarded([i.id], "Elimina «\(app.lock.title(i))»") { try app.library.deleteForever(i.id) } } }
+            Button("Elimina per sempre", role: .destructive) { if let i = erasing { app.guarded([i.id], String(localized: "Elimina «\(app.lock.title(i))»")) { try app.library.deleteForever(i.id) } } }
         }
     }
     @ViewBuilder private func cell(_ i: Item, @ViewBuilder _ label: () -> some View) -> some View {
@@ -74,7 +74,7 @@ struct PlaceView: View {
         }
     }
     @ViewBuilder private func trashActions(_ i: Item) -> some View {
-        Button("Ripristina", systemImage: "arrow.uturn.backward") { app.guarded([i.id], "Ripristina «\(app.lock.title(i))»") { try app.library.restore(i.id) } }
+        Button("Ripristina", systemImage: "arrow.uturn.backward") { app.guarded([i.id], String(localized: "Ripristina «\(app.lock.title(i))»")) { try app.library.restore(i.id) } }
         Button("Elimina per sempre", systemImage: "trash", role: .destructive) { erasing = i }
     }
     @ViewBuilder private var empty: some View {
@@ -117,15 +117,15 @@ struct ItemActions: View {
     let item: Item
     @Environment(AppModel.self) private var app
     var body: some View {
-        Button("Modifica", systemImage: "pencil") { act("Modifica") { app.sheet = .edit(item.id) } }
-        Button(item.favorite ? "Togli dai preferiti" : "Preferito", systemImage: item.favorite ? "star.slash" : "star") { act("Preferito") { try app.library.update(item.id) { $0.favorite.toggle() } } }
-        Button("Sposta", systemImage: "folder") { act("Sposta") { app.sheet = .move(item.id) } }
-        Button("Duplica", systemImage: "plus.square.on.square") { act("Duplica") { try app.library.duplicate(item.id) } }
+        Button("Modifica", systemImage: "pencil") { act(String(localized: "Modifica")) { app.sheet = .edit(item.id) } }
+        Button(item.favorite ? "Togli dai preferiti" : "Preferito", systemImage: item.favorite ? "star.slash" : "star") { act(String(localized: "Preferito")) { try app.library.update(item.id) { $0.favorite.toggle() } } }
+        Button("Sposta", systemImage: "folder") { act(String(localized: "Sposta")) { app.sheet = .move(item.id) } }
+        Button("Duplica", systemImage: "plus.square.on.square") { act(String(localized: "Duplica")) { try app.library.duplicate(item.id) } }
         if item.kind == .folder || item.locked { Button(item.locked ? "Togli il blocco" : "Blocca", systemImage: item.locked ? "lock.open" : "lock") { Task { await app.lock.toggle(item.id) } } }
         Divider()
-        Button("Cestina", systemImage: "trash", role: .destructive) { act("Cestina") { try app.library.trash(item.id) } }
+        Button("Cestina", systemImage: "trash", role: .destructive) { act(String(localized: "Cestina")) { try app.library.trash(item.id) } }
     }
-    private func act(_ what: String, _ f: @escaping () throws -> Void) { app.guarded([item.id], "\(what) «\(app.lock.title(item))»", f) }
+    private func act(_ what: String, _ f: @escaping () throws -> Void) { app.guarded([item.id], String(localized: "\(what) «\(app.lock.title(item))»"), f) }
 }
 
 struct ItemCard: View {

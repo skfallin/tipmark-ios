@@ -36,7 +36,7 @@ extension CanvasController {
     func answerSelection(to target: AITarget = AITarget(.chosen)) {
         guard thinking == nil, let box = selection.bounds(in: session.state) else { return }
         let chosen = selection, p = target.provider
-        thinking = Thinking(name: "Leggo…", work: Task { [weak self] in
+        thinking = Thinking(name: String(localized: "Leggo…"), work: Task { [weak self] in
             guard let self else { return }
             defer { thinking = nil }
             do {
@@ -45,12 +45,12 @@ extension CanvasController {
                 let picture = p != .apple || AppleEngine.seesImages ? image : nil
                 guard p.problem == nil, picture != nil || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                     // Il modulo dice cosa manca e porta alle impostazioni.
-                    if selection == chosen { sheet = .ask(whole: false) } else { session.error = p.problem ?? "Nella selezione non c'è testo." }
+                    if selection == chosen { sheet = .ask(whole: false) } else { session.error = p.problem ?? String(localized: "Nella selezione non c'è testo.") }
                     return
                 }
                 let engine: any AIEngine
                 do { engine = try target.engine() } catch AIError.notAllowed { if selection == chosen { consent = target }; return }
-                thinking?.name = "\(target.title) sta rispondendo…"
+                thinking?.name = String(localized: "\(target.title) sta rispondendo…")
                 let a = try await engine.answer(AITask.ask.request(nil, text: text, image: picture)).trimmingCharacters(in: .whitespacesAndNewlines)
                 try Task.checkCancellation()
                 let equals = text.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("=") && !a.contains("\n") && a.count < 25
@@ -66,11 +66,11 @@ extension CanvasController {
         while [.began, .changed].contains(stage.canvas.drawingGestureRecognizer.state) { try? await Task.sleep(for: .milliseconds(100)); if Task.isCancelled { return } }
         let state = session.state, picked = chosen.pick(state).strokes
         let layer = state.content.layers.first { picked[$0.id]?.isEmpty == false }?.id ?? state.content.activeLayer
-        guard !session.readOnly, state.isEditable(layer) else { sheet = .answer(answer, why: "Qui non si può scrivere: la nota o il livello sono bloccati."); return }
-        guard answer.count <= QuickAnswer.longest else { sheet = .answer(answer, why: "È troppo lunga per scriverla sul foglio."); return }
+        guard !session.readOnly, state.isEditable(layer) else { sheet = .answer(answer, why: String(localized: "Qui non si può scrivere: la nota o il livello sono bloccati.")); return }
+        guard answer.count <= QuickAnswer.longest else { sheet = .answer(answer, why: String(localized: "È troppo lunga per scriverla sul foglio.")); return }
         let old = state.content.layers.flatMap { picked[$0.id] ?? [] }, box = chosen.bounds(in: state) ?? was
         let font: PersonalFont
-        do { font = try PersonalFont.load(session.library.root) } catch { sheet = .answer(answer, why: "Il tuo font non si legge: \(error.localizedDescription)"); return }
+        do { font = try PersonalFont.load(session.library.root) } catch { sheet = .answer(answer, why: String(localized: "Il tuo font non si legge: \(error.localizedDescription)")); return }
 
         let page = stage.pages.first { $0.contains(box.mid) } ?? .infinite, rule = rule(at: box.mid)
         let ink = old.last?.ink ?? pen.ink, sizes = old.flatMap { $0.path.map(\.size.width) }.sorted(), nib = sizes.isEmpty ? InkPen.size(pen) : sizes[sizes.count / 2]
@@ -108,16 +108,16 @@ extension CanvasController {
             }
         }
         if !strokes.isEmpty {
-            guard fits(area, page) else { sheet = .answer(answer, why: "Sulla pagina non c'è posto per scriverla."); return }
-            finish(session.edit("Risposta") { $0.paste(strokes: [layer: strokes], objects: [], moved: .zero, to: layer) }, chosen)
+            guard fits(area, page) else { sheet = .answer(answer, why: String(localized: "Sulla pagina non c'è posto per scriverla.")); return }
+            finish(session.edit(String(localized: "Risposta")) { $0.paste(strokes: [layer: strokes], objects: [], moved: .zero, to: layer) }, chosen)
             return
         }
         let style = TextStyle(), width = min(420, page.isInfinite ? 420 : max(page.maxX - 16 - box.minX, 120)), size = ObjectRenderer.textSize(answer, style, width: width)
         area = QuickAnswer.free(CGRect(x: box.minX, y: box.maxY + 8, width: width, height: size.height), among: taken, step: nil)
-        guard fits(area, page) else { sheet = .answer(answer, why: "Sulla pagina non c'è posto per scriverla."); return }
+        guard fits(area, page) else { sheet = .answer(answer, why: String(localized: "Sulla pagina non c'è posto per scriverla.")); return }
         let o = CanvasObject(layer: layer, frame: area, kind: .text(answer, style))
-        finish(session.edit("Risposta") { s -> Selection in s.content.objects.append(o); return Selection(objects: [o.id]) }, chosen)
-        session.error = font.glyphs.isEmpty ? "Non hai ancora scritto il tuo font: la risposta è un testo normale." : "Al tuo font mancano \(lacking.prefix(12).map(String.init).joined(separator: " "))\(lacking.count > 12 ? " e altri" : ""): la risposta è un testo normale."
+        finish(session.edit(String(localized: "Risposta")) { s -> Selection in s.content.objects.append(o); return Selection(objects: [o.id]) }, chosen)
+        session.error = font.glyphs.isEmpty ? String(localized: "Non hai ancora scritto il tuo font: la risposta è un testo normale.") : String(localized: "Al tuo font mancano \(lacking.prefix(12).map(String.init).joined(separator: " "))\(lacking.count > 12 ? String(localized: " e altri") : ""): la risposta è un testo normale.")
     }
     /// Il foglio verticale si allunga da solo; le pagine no.
     private func fits(_ r: CGRect, _ page: CGRect) -> Bool { session.content.layout != .paged || r.maxY <= page.maxY }

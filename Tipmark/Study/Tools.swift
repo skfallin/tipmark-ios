@@ -48,14 +48,14 @@ struct Clock: Codable, Equatable {
             guard !Task.isCancelled, let self else { return }
             over = true; UserDefaults.standard.removeObject(forKey: Self.key)
             // Ad app aperta la notifica non compare: suona l'app. Se era sospesa, ha già suonato il sistema.
-            if e.timeIntervalSinceNow > -2 { AudioServicesPlayAlertSound(1005); UIAccessibility.post(notification: .announcement, argument: "Tempo scaduto") }
+            if e.timeIntervalSinceNow > -2 { AudioServicesPlayAlertSound(1005); UIAccessibility.post(notification: .announcement, argument: String(localized: "Tempo scaduto")) }
         }
     }
     private func notify() {
         let c = UNUserNotificationCenter.current()
         c.removePendingNotificationRequests(withIdentifiers: [Self.key])
         guard let s = clock?.end?.timeIntervalSinceNow, s > 0 else { return }
-        let n = UNMutableNotificationContent(); n.title = "Tempo scaduto"; n.body = "Il timer di Tipmark è finito."; n.sound = .default
+        let n = UNMutableNotificationContent(); n.title = String(localized: "Tempo scaduto"); n.body = String(localized: "Il timer di Tipmark è finito."); n.sound = .default
         c.add(UNNotificationRequest(identifier: Self.key, content: n, trigger: UNTimeIntervalNotificationTrigger(timeInterval: s, repeats: false)))
     }
 }
@@ -68,7 +68,7 @@ struct TimerChip: View {
         if let c = t.clock {
             HStack(spacing: 0) {
                 Button { app.sheet = .tools } label: {
-                    TimelineView(.periodic(from: c.started ?? .now, by: 1)) { x in Label(t.over ? "Tempo scaduto" : c.shown(x.date), systemImage: c.total == nil ? "stopwatch" : "timer").monospacedDigit() }.font(.callout.weight(.medium)).frame(minHeight: 44)
+                    TimelineView(.periodic(from: c.started ?? .now, by: 1)) { x in Label(t.over ? String(localized: "Tempo scaduto") : c.shown(x.date), systemImage: c.total == nil ? "stopwatch" : "timer").monospacedDigit() }.font(.callout.weight(.medium)).frame(minHeight: 44)
                 }
                 if !t.over { Button(c.started == nil ? "Riprendi" : "Pausa", systemImage: c.started == nil ? "play.fill" : "pause.fill") { t.toggle() }.labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44) }
                 Button("Chiudi il timer", systemImage: "xmark") { t.stop() }.labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
@@ -78,14 +78,16 @@ struct TimerChip: View {
 }
 
 struct ToolsPanel: View {
-    private enum Tab: String, CaseIterable { case timer = "Timer", calculator = "Calcolatrice", units = "Unità" }
+    private enum Tab: String, CaseIterable { case timer = "Timer", calculator = "Calcolatrice", units = "Unità"
+        var title: LocalizedStringKey { switch self { case .timer: "Timer"; case .calculator: "Calcolatrice"; case .units: "Unità" } }
+    }
     @AppStorage("tools") private var tab = Tab.timer
     var body: some View {
-        Panel(title: "Strumenti") {
+        Panel(title: String(localized: "Strumenti")) {
             VStack(spacing: 0) {
                 switch tab { case .timer: TimerView(); case .calculator: CalculatorView(); case .units: UnitsView() }
             }.frame(maxHeight: .infinity, alignment: .top)
-                .toolbar { ToolbarItem(placement: .principal) { Picker("Strumento", selection: $tab) { ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented).frame(minWidth: 270) } }
+                .toolbar { ToolbarItem(placement: .principal) { Picker("Strumento", selection: $tab) { ForEach(Tab.allCases, id: \.self) { Text($0.title).tag($0) } }.pickerStyle(.segmented).frame(minWidth: 270) } }
         }
     }
 }
@@ -96,7 +98,7 @@ private struct TimerView: View {
         let t = app.timer
         VStack(spacing: 20) {
             if let c = t.clock {
-                TimelineView(.periodic(from: c.started ?? .now, by: 1)) { x in Text(t.over ? "Tempo scaduto" : c.shown(x.date)).font(.system(size: 64, weight: .light, design: .rounded)).monospacedDigit().minimumScaleFactor(0.4).lineLimit(1) }
+                TimelineView(.periodic(from: c.started ?? .now, by: 1)) { x in Text(t.over ? String(localized: "Tempo scaduto") : c.shown(x.date)).font(.system(size: 64, weight: .light, design: .rounded)).monospacedDigit().minimumScaleFactor(0.4).lineLimit(1) }
                 HStack(spacing: 12) {
                     if !t.over { Button(c.started == nil ? "Riprendi" : "Pausa") { t.toggle() }.buttonStyle(.borderedProminent) }
                     Button(t.over ? "Chiudi" : "Azzera") { t.stop() }.buttonStyle(.bordered)
@@ -117,7 +119,7 @@ private struct CalculatorView: View {
     @AppStorage("calculation") private var text = ""
     @State private var done = false
     @State private var error: String?
-    private static let keys = [["(", ")", "%", "√", "^", "⌫"], ["7", "8", "9", "÷", "sin", "π"], ["4", "5", "6", "×", "cos", "e"], ["1", "2", "3", "−", "tan", "ln"], ["0", ",", "=", "+", "C", "log"]]
+    private static let keys = [["(", ")", "%", "√", "^", "⌫"], ["7", "8", "9", "÷", "sin", "π"], ["4", "5", "6", "×", "cos", "e"], ["1", "2", "3", "−", "tan", "ln"], ["0", Calculator.comma ? "," : ".", "=", "+", "C", "log"]]
     var body: some View {
         let result = (try? Calculator.value(text)).map { Calculator.text($0) }
         VStack(spacing: 8) {
@@ -125,16 +127,16 @@ private struct CalculatorView: View {
                 if app.canInsert { Button("Inserisci nella nota", systemImage: "text.badge.plus") { if let result { app.insert("\(text) = \(result)") } }.labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44).disabled(result == nil || done) }
                 VStack(alignment: .trailing, spacing: 0) {
                     Text(text.isEmpty ? "0" : text).font(.title.weight(.medium)).lineLimit(1).truncationMode(.head).minimumScaleFactor(0.5).textSelection(.enabled)
-                    Text(error ?? (done ? "Angoli in gradi" : result.map { "= " + $0 } ?? "Angoli in gradi")).font(.callout).foregroundStyle(error == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.red)).lineLimit(1)
+                    Text(error ?? (done ? String(localized: "Angoli in gradi") : result.map { "= " + $0 } ?? String(localized: "Angoli in gradi"))).font(.callout).foregroundStyle(error == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.red)).lineLimit(1)
                 }.monospacedDigit().frame(maxWidth: .infinity, alignment: .trailing)
             }.padding(.horizontal, 4)
             Grid(horizontalSpacing: 6, verticalSpacing: 6) { ForEach(Self.keys, id: \.self) { r in GridRow { ForEach(r, id: \.self) { key($0) } } } }
         }.padding(.horizontal).padding(.vertical, 6).frame(maxWidth: 560)
     }
     private func key(_ k: String) -> some View {
-        let digit = Int(k) != nil || k == ","
+        let digit = Int(k) != nil || k == "," || k == "."
         return Button { press(k) } label: { Text(k).font(.title3.weight(digit ? .medium : .regular)).foregroundStyle(k == "=" ? Color.white : .primary).frame(maxWidth: .infinity, minHeight: 44).background(k == "=" ? AnyShapeStyle(.tint) : AnyShapeStyle(digit ? .quaternary : .quinary), in: .rect(cornerRadius: 12)) }
-            .buttonStyle(.plain).accessibilityLabel(["⌫": "Cancella", "C": "Azzera", "√": "Radice", "^": "Elevato a", "÷": "Diviso", "×": "Per", "−": "Meno", ",": "Virgola", "=": "Uguale"][k] ?? k)
+            .buttonStyle(.plain).accessibilityLabel(["⌫": String(localized: "Cancella"), "C": String(localized: "Azzera"), "√": String(localized: "Radice"), "^": String(localized: "Elevato a"), "÷": String(localized: "Diviso"), "×": String(localized: "Per"), "−": String(localized: "Meno"), ",": String(localized: "Virgola"), ".": String(localized: "Punto"), "=": String(localized: "Uguale")][k] ?? k)
     }
     private func press(_ k: String) {
         error = nil
@@ -166,7 +168,7 @@ private struct UnitsView: View {
             Section {
                 Picker("Misura", selection: $kind) { ForEach(Units.all) { Text($0.title).tag($0) } }.onChange(of: kind) { _, k in from = k.units[0]; to = k.units[1] }
                 TextField("Valore", text: $text).keyboardType(.numbersAndPunctuation).font(.title3).monospacedDigit()
-                picker("Da", $from); picker("A", $to)
+                picker(String(localized: "Da"), $from); picker(String(localized: "A"), $to)
                 Button("Inverti", systemImage: "arrow.up.arrow.down") { swap(&from, &to) }
             }
         }.scrollDismissesKeyboard(.immediately)

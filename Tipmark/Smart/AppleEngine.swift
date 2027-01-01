@@ -10,10 +10,10 @@ struct AppleEngine: AIEngine {
     static func missing() -> String? {
         switch SystemLanguageModel.default.availability {
         case .available: nil
-        case .unavailable(.deviceNotEligible): "Questo dispositivo non ha Apple Intelligence."
-        case .unavailable(.appleIntelligenceNotEnabled): "Apple Intelligence è spenta. Si accende in Impostazioni › Apple Intelligence e Siri."
-        case .unavailable(.modelNotReady): "Il modello di Apple si sta ancora scaricando. Riprova più tardi."
-        default: "Il modello di Apple non è disponibile in questo momento."
+        case .unavailable(.deviceNotEligible): String(localized: "Questo dispositivo non ha Apple Intelligence.")
+        case .unavailable(.appleIntelligenceNotEnabled): String(localized: "Apple Intelligence è spenta. Si accende in Impostazioni › Apple Intelligence e Siri.")
+        case .unavailable(.modelNotReady): String(localized: "Il modello di Apple si sta ancora scaricando. Riprova più tardi.")
+        default: String(localized: "Il modello di Apple non è disponibile in questo momento.")
         }
     }
     func answer(_ r: AIRequest) async throws -> String {

@@ -1,0 +1,114 @@
+{
+  "sourceLanguage" : "it",
+  "strings" : {
+    "Apri ${target} in ${applicationName}" : {
+      "localizations" : {
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Apri ${target} in ${applicationName}",
+              "Apri una nota in ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Open ${target} in ${applicationName}",
+              "Open a note in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Cerca in ${applicationName}" : {
+      "localizations" : {
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Cerca in ${applicationName}",
+              "Cerca nelle note di ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Search in ${applicationName}",
+              "Search my ${applicationName} notes"
+            ]
+          }
+        }
+      }
+    },
+    "Crea un documento in ${applicationName}" : {
+      "localizations" : {
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Crea un documento in ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Create a document in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Esporta ${item} da ${applicationName}" : {
+      "localizations" : {
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Esporta ${item} da ${applicationName}",
+              "Esporta una nota da ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Export ${item} from ${applicationName}",
+              "Export a note from ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Nuova nota in ${applicationName}" : {
+      "localizations" : {
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Nuova nota in ${applicationName}",
+              "Crea una nota in ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "New note in ${applicationName}",
+              "Create a note in ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

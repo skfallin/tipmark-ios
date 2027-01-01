@@ -23,12 +23,12 @@ extension CanvasController {
     func insertInk(_ strokes: [PKStroke]) {
         let l = session.content.activeLayer
         guard session.state.isEditable(l) else { session.error = Self.lockedLayer; return }
-        if let s = session.edit("Testo a mano", { $0.paste(strokes: [l: strokes], objects: [], moved: .zero, to: l) }) { select(s) }
+        if let s = session.edit(String(localized: "Testo a mano"), { $0.paste(strokes: [l: strokes], objects: [], moved: .zero, to: l) }) { select(s) }
     }
     /// `same`: gli stessi tratti spostati; altrimenti tratti nuovi al posto dei vecchi.
     func replaceInk(chosen old: [PKStroke], with new: [PKStroke], same: Bool) {
         let ids = Set(old.map(\.id))
-        let sel = session.edit("Sistema la scrittura") { s -> Selection in
+        let sel = session.edit(String(localized: "Sistema la scrittura")) { s -> Selection in
             var out = Selection(strokes: ids)
             if same {
                 let by = Dictionary(uniqueKeysWithValues: new.map { ($0.id, $0) })
@@ -86,7 +86,7 @@ struct PersonalTextView: View {
                 if !old.isEmpty { Picker("Come", selection: $rewrite) { Text("Allinea").tag(false); Text("Riscrivi col mio font").tag(true) }.pickerStyle(.segmented).listRowBackground(Color.clear).listRowInsets(EdgeInsets()) }
                 if rewrite, font?.glyphs.isEmpty != false {
                     Section {
-                        Text(problem ?? "Per scrivere con la tua calligrafia, prima scrivi una volta le lettere.")
+                        Text(problem ?? String(localized: "Per scrivere con la tua calligrafia, prima scrivi una volta le lettere."))
                         Button("Crea il mio font", systemImage: "signature") { c.sheet = .font }
                     }
                 } else {
@@ -120,7 +120,7 @@ struct PersonalTextView: View {
         }
         .interactiveDismissDisabled(rewrite && !text.isEmpty)
         .task {
-            do { font = try PersonalFont.load(c.session.library.root) } catch { problem = "Il tuo font non si legge: \(error.localizedDescription)" }
+            do { font = try PersonalFont.load(c.session.library.root) } catch { problem = String(localized: "Il tuo font non si legge: \(error.localizedDescription)") }
             guard !old.isEmpty else { typing = true; return }
             reading = true; let t = await Handwriting.text(PKDrawing(strokes: old)); reading = false
             if text.isEmpty { text = t }

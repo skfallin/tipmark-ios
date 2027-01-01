@@ -4,13 +4,13 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
     var body: some View {
-        Panel(title: "Impostazioni") {
+        Panel(title: String(localized: "Impostazioni")) {
             Form {
                 NavigationLink { CloudSettings(cloud: app.cloud) } label: { LabeledContent { Text(app.cloud.active ? "Attivo" : "Spento") } label: { Label("iCloud", systemImage: "icloud") } }
                 NavigationLink { BackupSettings(backup: app.backup) } label: { LabeledContent { Text(app.backup.failure != nil ? "Non riuscito" : app.backup.place == nil ? "Spento" : "Ogni giorno") } label: { Label("Backup", systemImage: "externaldrive") } }
                 Section {
                     Toggle(isOn: Binding(get: { app.lock.enabled }, set: { on in Task { app.lock.failure = nil; await app.lock.set(enabled: on) } })) { Label("Blocca con \(AppLock.method.name)", systemImage: AppLock.method.symbol) }
-                } footer: { Text(app.lock.failure ?? "Tipmark si apre solo dopo averti riconosciuto. Per bloccare una sola cartella tienila premuta e scegli Blocca. Il blocco protegge l'accesso dall'app: non cifra le note, e nei backup restano leggibili.") }
+                } footer: { Text(app.lock.failure ?? String(localized: "Tipmark si apre solo dopo averti riconosciuto. Per bloccare una sola cartella tienila premuta e scegli Blocca. Il blocco protegge l'accesso dall'app: non cifra le note, e nei backup restano leggibili.")) }
                 NavigationLink { AISettingsView() } label: { Label("AI", systemImage: "sparkles") }
                 NavigationLink { LinksSettings() } label: { Label("Collegamenti", systemImage: "link") }
                 NavigationLink { PrivacyView() } label: { Label("Privacy", systemImage: "hand.raised") }
@@ -19,10 +19,10 @@ struct SettingsView: View {
     }
 }
 
-/// L'informativa è PRIVACY.md, la stessa da pubblicare sul web: ogni titolo diventa una sezione.
+/// L'informativa è PRIVACY.md (PRIVACY.en.md in inglese), la stessa da pubblicare sul web: ogni titolo diventa una sezione.
 struct PrivacyView: View {
     static let parts: [(title: String, text: String)] = {
-        let s = Bundle.main.url(forResource: "PRIVACY", withExtension: "md").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        let s = Bundle.main.url(forResource: Bundle.main.preferredLocalizations.first == "it" ? "PRIVACY" : "PRIVACY.en", withExtension: "md").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
         return s.components(separatedBy: "\n## ").dropFirst().map { p in
             let l = p.split(separator: "\n", maxSplits: 1)
             return (String(l.first ?? ""), (l.count > 1 ? String(l[1]) : "").trimmingCharacters(in: .whitespacesAndNewlines))
@@ -72,14 +72,14 @@ private struct BackupSettings: View {
         Form {
             Section {
                 if let p = backup.place { LabeledContent("Cartella", value: p) }
-                Button(backup.place == nil ? "Scegli una cartella…" : "Cambia cartella…") { app.allow("Scegli la cartella del backup") { choosing = true } }.disabled(backup.working)
+                Button(backup.place == nil ? "Scegli una cartella…" : "Cambia cartella…") { app.allow(String(localized: "Scegli la cartella del backup")) { choosing = true } }.disabled(backup.working)
                 if backup.place != nil { Button("Disattiva", role: .destructive) { backup.stop() }.disabled(backup.working) }
             } footer: { Text("Una volta al giorno, quando apri Tipmark, copio qui tutta la libreria: le note anche in PDF, i documenti anche in Word. Restano gli ultimi 7 giorni, quindi può servire fino a sette volte lo spazio della libreria. Le chiavi dell'AI non ci sono.") }
             Section { Label("Le note nelle cartelle bloccate nel backup si leggono come tutte le altre. Scegli una cartella che vedi solo tu.", systemImage: "lock.open").font(.callout) }
             Section {
-                Button("Crea un file di backup") { app.allow("Fai un backup") { file = await backup.file() } }.disabled(backup.working)
+                Button("Crea un file di backup") { app.allow(String(localized: "Fai un backup")) { file = await backup.file() } }.disabled(backup.working)
                 if let file { ShareLink(item: file) { Label("Salva o condividi il file", systemImage: "square.and.arrow.up") } }
-                Button("Ripristina da un file…") { app.allow("Ripristina un backup") { opening = true } }.disabled(backup.working)
+                Button("Ripristina da un file…") { app.allow(String(localized: "Ripristina un backup")) { opening = true } }.disabled(backup.working)
                     .fileImporter(isPresented: $opening, allowedContentTypes: [.zip]) { if case .success(let u) = $0 { Task { if let r = await backup.restore(file: u) { done = r.spoken } } } }
                 if backup.place == nil {
                     if backup.working { HStack { ProgressView(); Text("Lavoro sul backup…").padding(.leading, 6) } }
@@ -94,7 +94,7 @@ private struct BackupSettings: View {
                         if let d = backup.last { LabeledContent("Ultimo riuscito", value: d.formatted(date: .abbreviated, time: .shortened)) }
                         if backup.damaged > 0 { Text("\(backup.damaged) elementi non si leggono: li ho copiati così come sono.").font(.footnote).foregroundStyle(.secondary) }
                     }
-                    Button("Fai un backup ora") { app.allow("Fai un backup") { await backup.now() } }.disabled(backup.working)
+                    Button("Fai un backup ora") { app.allow(String(localized: "Fai un backup")) { await backup.now() } }.disabled(backup.working)
                 }
                 if !backup.saved.isEmpty {
                     Section {
@@ -107,12 +107,12 @@ private struct BackupSettings: View {
         .onAppear { backup.refresh() }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder]) { if case .success(let u) = $0 { backup.choose(u) } }
         .alert("Ripristinare questo backup?", isPresented: Binding(get: { chosen != nil }, set: { if !$0 { chosen = nil } }), presenting: chosen) { s in
-            Button("Ripristina") { app.allow("Ripristina un backup") { if let r = await backup.restore(s) { done = r.spoken } } }
+            Button("Ripristina") { app.allow(String(localized: "Ripristina un backup")) { if let r = await backup.restore(s) { done = r.spoken } } }
             Button("Annulla", role: .cancel) {}
         } message: { _ in Text("Non cancello e non sostituisco niente.") }
         .alert("Ripristino finito", isPresented: Binding(get: { done != nil }, set: { if !$0 { done = nil } })) { Button("OK") {} } message: { Text(done ?? "") }
     }
 }
 extension BackupJob.Restored {
-    var spoken: String { "Aggiunti: \(added). Copie accanto alle note cambiate: \(copies). Già presenti: \(same)." + (failed > 0 ? " Non leggibili: \(failed)." : "") }
+    var spoken: String { String(localized: "Aggiunti: \(added). Copie accanto alle note cambiate: \(copies). Già presenti: \(same).") + (failed > 0 ? String(localized: " Non leggibili: \(failed).") : "") }
 }

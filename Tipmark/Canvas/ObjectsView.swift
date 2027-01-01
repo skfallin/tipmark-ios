@@ -25,7 +25,7 @@ final class ObjectsView: UIView {
                 let e = ObjectElement(accessibilityContainer: self), c = controller
                 e.accessibilityLabel = o.spoken; e.accessibilityTraits = .button; e.accessibilityFrameInContainerSpace = o.bounds
                 e.use = { c?.use(o.id) }
-                e.accessibilityCustomActions = [UIAccessibilityCustomAction(name: "Seleziona") { _ in c?.pick(o.id); return true }, UIAccessibilityCustomAction(name: "Elimina") { _ in c?.pick(o.id); c?.deleteSelection(); return true }]
+                e.accessibilityCustomActions = [UIAccessibilityCustomAction(name: String(localized: "Seleziona")) { _ in c?.pick(o.id); return true }, UIAccessibilityCustomAction(name: String(localized: "Elimina")) { _ in c?.pick(o.id); c?.deleteSelection(); return true }]
                 return e
             }
         }
@@ -70,15 +70,15 @@ extension CanvasObject {
     /// Come lo legge VoiceOver.
     var spoken: String {
         let name = switch kind {
-        case .image: "Immagine"
-        case .text: node == nil ? "Testo" : "Nodo"
-        case .table: "Tabella"
-        case .link: "Link"
-        case .video: "Video"
-        case .latex: "Formula"
-        case .audio(let a): "Registrazione di \(ObjectRenderer.duration(a.duration))"
-        case .tape(_, let shown): shown ? "Nastro, scoperto" : "Nastro, coperto"
-        case .strokes: "Nodo scritto a mano"
+        case .image: String(localized: "Immagine")
+        case .text: node == nil ? String(localized: "Testo") : String(localized: "Nodo")
+        case .table: String(localized: "Tabella")
+        case .link: String(localized: "Link")
+        case .video: String(localized: "Video")
+        case .latex: String(localized: "Formula")
+        case .audio(let a): String(localized: "Registrazione di \(ObjectRenderer.duration(a.duration))")
+        case .tape(_, let shown): shown ? String(localized: "Nastro, scoperto") : String(localized: "Nastro, coperto")
+        case .strokes: String(localized: "Nodo scritto a mano")
         }
         let t = texts.filter { !$0.isEmpty }.joined(separator: ", ")
         return t.isEmpty ? name : "\(name): \(t)"

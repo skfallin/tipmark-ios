@@ -14,18 +14,18 @@ enum AIError: LocalizedError, Equatable {
     case badKey, offline, noCredit, rateLimited, unavailable, tooLong, badAnswer, refused, rejected, silent, notAllowed, changed
     var errorDescription: String? {
         switch self {
-        case .badKey: "La chiave manca, non è valida o non ha i permessi. Controllala nelle impostazioni dell'AI."
-        case .offline: "Non c'è connessione a internet."
-        case .noCredit: "Il credito del tuo account è finito, o hai raggiunto il limite di spesa."
-        case .rateLimited: "Troppe richieste in poco tempo. Riprova tra qualche minuto."
-        case .notAllowed: "Non hai dato il permesso di mandare gli appunti a questo servizio."
-        case .changed: "Nel frattempo il servizio scelto è cambiato. Non ho mandato nulla: controlla chi risponde e riprova."
-        case .silent: "Il modello di Apple non ha risposto. Riprova tra poco, o scegli un altro servizio."
-        case .unavailable: "Il servizio o il modello scelto non è raggiungibile. Controlla il nome del modello, oppure riprova più tardi."
-        case .tooLong: "Il testo è troppo lungo per questo modello. Selezionane una parte."
-        case .badAnswer: "La risposta è arrivata incompleta o illeggibile. Non ho salvato nulla: riprova."
-        case .refused: "Il modello non ha voluto rispondere a questa richiesta."
-        case .rejected: "Il servizio ha respinto la richiesta. Di solito il testo è troppo lungo, il credito è finito o il modello non è adatto."
+        case .badKey: String(localized: "La chiave manca, non è valida o non ha i permessi. Controllala nelle impostazioni dell'AI.")
+        case .offline: String(localized: "Non c'è connessione a internet.")
+        case .noCredit: String(localized: "Il credito del tuo account è finito, o hai raggiunto il limite di spesa.")
+        case .rateLimited: String(localized: "Troppe richieste in poco tempo. Riprova tra qualche minuto.")
+        case .notAllowed: String(localized: "Non hai dato il permesso di mandare gli appunti a questo servizio.")
+        case .changed: String(localized: "Nel frattempo il servizio scelto è cambiato. Non ho mandato nulla: controlla chi risponde e riprova.")
+        case .silent: String(localized: "Il modello di Apple non ha risposto. Riprova tra poco, o scegli un altro servizio.")
+        case .unavailable: String(localized: "Il servizio o il modello scelto non è raggiungibile. Controlla il nome del modello, oppure riprova più tardi.")
+        case .tooLong: String(localized: "Il testo è troppo lungo per questo modello. Selezionane una parte.")
+        case .badAnswer: String(localized: "La risposta è arrivata incompleta o illeggibile. Non ho salvato nulla: riprova.")
+        case .refused: String(localized: "Il modello non ha voluto rispondere a questa richiesta.")
+        case .rejected: String(localized: "Il servizio ha respinto la richiesta. Di solito il testo è troppo lungo, il credito è finito o il modello non è adatto.")
         }
     }
 }
@@ -81,7 +81,7 @@ enum AIProvider: String, CaseIterable, Identifiable {
     static var address: String { get { UserDefaults.standard.string(forKey: "ai.indirizzo") ?? OpenAIEngine.home } set { UserDefaults.standard.set(newValue, forKey: "ai.indirizzo") } }
 
     var title: String {
-        switch self { case .apple: "Apple, sul dispositivo"; case .anthropic: "Anthropic"; case .openai: Self.address == OpenAIEngine.home ? "OpenAI" : Self.place(Self.address) ?? "Altro servizio" }
+        switch self { case .apple: String(localized: "Apple, sul dispositivo"); case .anthropic: "Anthropic"; case .openai: Self.address == OpenAIEngine.home ? "OpenAI" : Self.place(Self.address) ?? String(localized: "Altro servizio") }
     }
     /// Con la porta: sullo stesso computer possono rispondere due servizi diversi.
     private static func place(_ address: String) -> String? {
@@ -133,11 +133,11 @@ enum AIProvider: String, CaseIterable, Identifiable {
     var problem: String? {
         switch self {
         case .apple: AppleEngine.missing()
-        case .anthropic: !Keychain.has(account) ? "Manca la chiave di Anthropic." : nil
+        case .anthropic: !Keychain.has(account) ? String(localized: "Manca la chiave di Anthropic.") : nil
         case .openai:
-            if OpenAIEngine.url(Self.address) == nil { "L'indirizzo del servizio non è valido." }
-            else if model.isEmpty { "Manca il nome del modello." }
-            else if Self.address == OpenAIEngine.home, !Keychain.has(account) { "Manca la chiave di OpenAI." } else { nil }
+            if OpenAIEngine.url(Self.address) == nil { String(localized: "L'indirizzo del servizio non è valido.") }
+            else if model.isEmpty { String(localized: "Manca il nome del modello.") }
+            else if Self.address == OpenAIEngine.home, !Keychain.has(account) { String(localized: "Manca la chiave di OpenAI.") } else { nil }
         }
     }
     func models() async throws -> [String] {
@@ -166,7 +166,7 @@ struct AITarget: Equatable {
 enum AITask: String, CaseIterable, Identifiable {
     case ask, summary, cards
     var id: Self { self }
-    var title: String { switch self { case .ask: "Chiedi"; case .summary: "Riassunto"; case .cards: "Flashcard" } }
+    var title: String { switch self { case .ask: String(localized: "Chiedi"); case .summary: String(localized: "Riassunto"); case .cards: String(localized: "Flashcard") } }
 
     /// Senza domanda: è già negli appunti, e si risponde a quella.
     func request(_ question: String?, text: String, image: Data?) -> AIRequest {

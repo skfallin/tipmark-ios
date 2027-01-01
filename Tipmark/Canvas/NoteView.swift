@@ -119,7 +119,7 @@ struct NoteView: View {
                 Menu("Testo e oggetti", systemImage: "textformat") {
                     Button("Testo", systemImage: "textformat") { c.insertText() }
                     Button("Testo nella mia calligrafia", systemImage: "signature") { c.sheet = .handText }
-                    Button("Tabella", systemImage: "tablecells") { let r = Array(repeating: Array(repeating: "", count: 3), count: 3); if let o = c.insert(.table(r), size: CanvasController.tableSize(r), name: "Tabella") { c.sheet = .table(o.id) } }
+                    Button("Tabella", systemImage: "tablecells") { let r = Array(repeating: Array(repeating: "", count: 3), count: 3); if let o = c.insert(.table(r), size: CanvasController.tableSize(r), name: String(localized: "Tabella")) { c.sheet = .table(o.id) } }
                     Button("Mappa mentale", systemImage: "point.3.connected.trianglepath.dotted") { c.newMap() }
                     Button("Link", systemImage: "link") { c.sheet = .link(nil) }
                     Button("Formula", systemImage: "function") { c.sheet = .latex(nil) }
@@ -161,7 +161,7 @@ struct NoteView: View {
         switch s {
         case .ask(let whole):
             let s = c.session
-            AskView(hint: whole ? "In questa nota non c'è testo" : "Nella selezione non c'è testo", load: { await c.askable(whole) }, insert: s.readOnly ? nil : { c.insertText($0, edit: false) }, addCards: s.readOnly ? nil : { new in s.edit("Flashcard") { $0.content.cards += new } })
+            AskView(hint: whole ? String(localized: "In questa nota non c'è testo") : String(localized: "Nella selezione non c'è testo"), load: { await c.askable(whole) }, insert: s.readOnly ? nil : { c.insertText($0, edit: false) }, addCards: s.readOnly ? nil : { new in s.edit(String(localized: "Flashcard")) { $0.content.cards += new } })
         case .pin(let id): PinEditor(c: c, id: id)
         case .pins: PinList(c: c)
         case .send: SendView(s: c.session)
@@ -193,7 +193,7 @@ struct VideoSheet: View {
 extension FavoritePen {
     var title: String {
         switch PKInkingTool.InkType(rawValue: type) {
-        case .pen: "Penna"; case .pencil: "Matita"; case .marker: "Evidenziatore"; case .monoline: "Monolinea"; case .fountainPen: "Stilografica"; case .watercolor: "Acquerello"; case .crayon: "Pastello"; default: "Pennino"
+        case .pen: String(localized: "Penna"); case .pencil: String(localized: "Matita"); case .marker: String(localized: "Evidenziatore"); case .monoline: String(localized: "Monolinea"); case .fountainPen: String(localized: "Stilografica"); case .watercolor: String(localized: "Acquerello"); case .crayon: String(localized: "Pastello"); default: String(localized: "Pennino")
         }
     }
 }

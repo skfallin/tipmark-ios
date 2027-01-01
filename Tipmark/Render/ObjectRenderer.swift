@@ -53,7 +53,7 @@ enum ObjectRenderer {
     }
     static func latexError(_ t: String) -> String? {
         let (e, im) = MTMathImage(latex: t, fontSize: 20, textColor: .black).asImage()
-        return e?.localizedDescription ?? (im == nil ? "Formula vuota" : nil)
+        return e?.localizedDescription ?? (im == nil ? String(localized: "Formula vuota") : nil)
     }
     static func fit(_ s: CGSize, in r: CGRect) -> CGRect {
         guard s.width > 0, s.height > 0 else { return r }
@@ -104,7 +104,7 @@ enum ObjectRenderer {
         card(r, ctx, dark)
         symbol("waveform", .systemRed, CGRect(x: 12, y: 12, width: 24, height: min(24, r.height - 24)))
         let ink: UIColor = dark ? .white : .black
-        text("Audio  " + duration(a.duration), TextStyle(size: 15, bold: true), ink: ink).draw(at: CGPoint(x: 46, y: 14))
+        text(String(localized: "Audio  ") + duration(a.duration), TextStyle(size: 15, bold: true), ink: ink).draw(at: CGPoint(x: 46, y: 14))
         if !a.transcript.isEmpty, r.height > 56 {
             text(a.transcript, TextStyle(size: 13), ink: ink.withAlphaComponent(0.75)).draw(with: CGRect(x: 12, y: 42, width: r.width - 24, height: r.height - 50), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: nil)
         }

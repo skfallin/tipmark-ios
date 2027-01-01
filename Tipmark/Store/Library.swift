@@ -5,9 +5,9 @@ enum LibraryError: LocalizedError, Equatable {
     case intoItself, notFound, locked
     var errorDescription: String? {
         switch self {
-        case .intoItself: "Una cartella non può stare dentro sé stessa."
-        case .notFound: "Questo elemento non esiste più."
-        case .locked: "Questa cartella è bloccata."
+        case .intoItself: String(localized: "Una cartella non può stare dentro sé stessa.")
+        case .notFound: String(localized: "Questo elemento non esiste più.")
+        case .locked: String(localized: "Questa cartella è bloccata.")
         }
     }
 }
@@ -98,7 +98,7 @@ enum LibraryError: LocalizedError, Equatable {
     }
     @discardableResult func duplicate(_ id: UUID) throws -> Item {
         guard let source = items[id] else { throw LibraryError.notFound }
-        return try copy(source, into: source.parent, name: source.name + " copia")
+        return try copy(source, into: source.parent, name: source.name + String(localized: " copia"))
     }
     private func copy(_ s: Item, into parent: UUID?, name: String) throws -> Item {
         let kids = s.kind == .folder ? children(of: s.id) : []

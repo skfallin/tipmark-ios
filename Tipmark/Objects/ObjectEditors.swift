@@ -16,7 +16,7 @@ import AVKit
         super.init()
         view.text = text; view.backgroundColor = .clear; view.isScrollEnabled = false; view.delegate = self
         view.textContainer.lineFragmentPadding = 0; view.layer.cornerRadius = 6; view.layer.borderWidth = 1.5
-        view.accessibilityLabel = "Casella di testo"
+        view.accessibilityLabel = String(localized: "Casella di testo")
         stage.addSubview(view); apply(); view.becomeFirstResponder()
     }
     func textView(_ v: UITextView, shouldChangeTextIn r: NSRange, replacementText t: String) -> Bool {
@@ -64,7 +64,7 @@ extension CanvasController {
     // MARK: testo
     func insertText(_ t: String = "", at p: CGPoint? = nil, edit: Bool = true) {
         let style = TextStyle(), w = min(stage.visibleRect.width * 0.6, 420), s = ObjectRenderer.textSize(t, style, width: w)
-        guard let o = insert(.text(t, style), size: CGSize(width: w, height: s.height), at: p, name: "Testo") else { return }
+        guard let o = insert(.text(t, style), size: CGSize(width: w, height: s.height), at: p, name: String(localized: "Testo")) else { return }
         if edit { beginEditing(o.id) }
     }
     func beginEditing(_ id: UUID) {
@@ -97,7 +97,7 @@ extension CanvasController {
             s.content.objects[i].kind = .text(text, style); s.content.objects[i].fitHeight()
             if o.node != nil { MapLayout.arrange(&s, around: o.id) }
         }
-        if e.stored { session.quiet(all: put) } else { e.stored = true; session.edit("Testo", put) }
+        if e.stored { session.quiet(all: put) } else { e.stored = true; session.edit(String(localized: "Testo"), put) }
     }
     func restyle(_ s: TextStyle) { editingText = s; editor?.style = s }
     func endEditing() {
@@ -107,13 +107,13 @@ extension CanvasController {
         editor = nil; editingText = nil; editedNode = nil
         e.view.removeFromSuperview(); stage.chrome.lifted = []
         stage.becomeFirstResponder()
-        if empty, object(e.id) != nil { session.edit("Elimina testo") { Selection(objects: [e.id]).delete(from: &$0) } }
+        if empty, object(e.id) != nil { session.edit(String(localized: "Elimina testo")) { Selection(objects: [e.id]).delete(from: &$0) } }
         stage.refreshObjects()
     }
     // MARK: tabelle e formule
     static func tableSize(_ rows: [[String]]) -> CGSize { CGSize(width: max(CGFloat(rows.map(\.count).max() ?? 1) * 130, 120), height: CGFloat(rows.count) * 40) }
     func saveTable(_ id: UUID, _ rows: [[String]]) {
-        session.edit("Tabella") { s in
+        session.edit(String(localized: "Tabella")) { s in
             guard let i = s.content.objects.firstIndex(where: { $0.id == id }), case .table(let old) = s.content.objects[i].kind, old != rows else { return }
             let a = Self.tableSize(old), b = Self.tableSize(rows), f = s.content.objects[i].frame
             s.content.objects[i].kind = .table(rows)
@@ -122,8 +122,8 @@ extension CanvasController {
     }
     func saveLatex(_ id: UUID?, _ t: String) {
         guard let im = ObjectRenderer.latex(t, size: 32, color: .black) else { return }
-        guard let id else { insert(.latex(t, size: 32), size: CGSize(width: im.size.width + 16, height: im.size.height + 16), name: "Formula"); return }
-        session.edit("Formula") { s in
+        guard let id else { insert(.latex(t, size: 32), size: CGSize(width: im.size.width + 16, height: im.size.height + 16), name: String(localized: "Formula")); return }
+        session.edit(String(localized: "Formula")) { s in
             guard let i = s.content.objects.firstIndex(where: { $0.id == id }), case .latex(let was, let size) = s.content.objects[i].kind, was != t,
                   let old = ObjectRenderer.latex(was, size: 32, color: .black) else { return }
             let k = s.content.objects[i].frame.height / (old.size.height + 16)
@@ -171,14 +171,14 @@ struct LatexEditor: View {
     @State private var changed = false
     var save: (String) -> Void
     @Environment(\.dismiss) private var dismiss
-    private static let samples = [("Frazione", #"\frac{a}{b}"#), ("Radice", #"\sqrt{x}"#), ("Potenza", "x^{2}"), ("Indice", "x_{1}"), ("Somma", #"\sum_{i=1}^{n}"#), ("Integrale", #"\int_{a}^{b}"#), ("Pi greco", #"\pi"#), ("Matrice", #"\begin{pmatrix}a&b\\c&d\end{pmatrix}"#)]
+    private static let samples = [(String(localized: "Frazione"), #"\frac{a}{b}"#), (String(localized: "Radice"), #"\sqrt{x}"#), (String(localized: "Potenza"), "x^{2}"), (String(localized: "Indice"), "x_{1}"), (String(localized: "Somma"), #"\sum_{i=1}^{n}"#), (String(localized: "Integrale"), #"\int_{a}^{b}"#), (String(localized: "Pi greco"), #"\pi"#), (String(localized: "Matrice"), #"\begin{pmatrix}a&b\\c&d\end{pmatrix}"#)]
     var body: some View {
         let problem = text.isEmpty ? nil : ObjectRenderer.latexError(text)
         NavigationStack {
             Form {
                 Section("Anteprima") {
                     if let im = ObjectRenderer.latex(text, size: 32, color: .label), !text.isEmpty { Image(uiImage: im).frame(maxWidth: .infinity, minHeight: 70).accessibilityLabel("Formula: \(text)") }
-                    else { Text(problem ?? "Scrivi una formula qui sotto").foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 70) }
+                    else { Text(problem ?? String(localized: "Scrivi una formula qui sotto")).foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 70) }
                 }
                 Section("LaTeX") {
                     TextField(#"\frac{a}{b}"#, text: $text, axis: .vertical).font(.body.monospaced()).textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -197,7 +197,7 @@ struct LatexEditor: View {
 
 struct LinkEditor: View {
     @State private var text = ""
-    var note = "Titolo e immagine si scaricano dalla pagina."
+    var note = String(localized: "Titolo e immagine si scaricano dalla pagina.")
     var save: (URL) -> Void
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focus: Bool
@@ -205,7 +205,7 @@ struct LinkEditor: View {
         NavigationStack {
             Form {
                 Section { TextField("https://", text: $text).focused($focus).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled() } footer: {
-                    Text(text.isEmpty || Links.url(text) != nil ? note : "Serve un indirizzo web, per esempio esempio.it")
+                    Text(text.isEmpty || Links.url(text) != nil ? note : String(localized: "Serve un indirizzo web, per esempio esempio.it"))
                 }
             }
             .navigationTitle("Link").navigationBarTitleDisplayMode(.inline)

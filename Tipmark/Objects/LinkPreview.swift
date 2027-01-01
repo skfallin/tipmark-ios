@@ -18,7 +18,7 @@ enum LinkPreview {
 extension CanvasController {
     static let linkSize = CGSize(width: 320, height: 96)
     func insertLink(_ url: URL, at p: CGPoint? = nil) {
-        guard Links.isWeb(url), let o = insert(.link(LinkCard(url: url, title: url.host() ?? url.absoluteString, detail: url.absoluteString)), size: Self.linkSize, at: p, name: "Link") else { return }
+        guard Links.isWeb(url), let o = insert(.link(LinkCard(url: url, title: url.host() ?? url.absoluteString, detail: url.absoluteString)), size: Self.linkSize, at: p, name: String(localized: "Link")) else { return }
         refreshLink(o.id)
     }
     func refreshLink(_ id: UUID) {

@@ -122,7 +122,7 @@ actor CloudMirror {
         do {
             _ = try p.signature()
             var i = try p.item()
-            i.id = UUID(); i.name += " (copia in conflitto)"; i.opened = nil
+            i.id = UUID(); i.name += String(localized: " (copia in conflitto)"); i.opened = nil
             let n = Package(url: local.appending(path: i.id.uuidString + ".tipmark"))
             do { try coordinate(p.url) { try n.receive(Package(url: $0), as: i) } } catch { try? fm.removeItem(at: n.url); throw error }
             report.conflicts += 1
@@ -268,5 +268,5 @@ actor CloudMirror {
     }
 
     enum Problem: LocalizedError { case signedOut
-        var errorDescription: String? { "iCloud non è disponibile. Controlla in Impostazioni di aver effettuato l'accesso e che iCloud Drive sia attivo per Tipmark." } }
+        var errorDescription: String? { String(localized: "iCloud non è disponibile. Controlla in Impostazioni di aver effettuato l'accesso e che iCloud Drive sia attivo per Tipmark.") } }
 }

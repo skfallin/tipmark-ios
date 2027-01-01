@@ -7,14 +7,14 @@ import WidgetKit
 
 struct RecentWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "Recenti", provider: FeedProvider(list: \.recent)) { ItemsView(title: "Recenti", empty: "Le note che apri compaiono qui", items: $0.items) }
+        StaticConfiguration(kind: "Recenti", provider: FeedProvider(list: \.recent)) { ItemsView(title: String(localized: "Recenti"), empty: String(localized: "Le note che apri compaiono qui"), items: $0.items) }
             .configurationDisplayName("Recenti").description("Le ultime note che hai aperto.")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 struct FavoriteWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "Preferiti", provider: FeedProvider(list: \.favorite)) { ItemsView(title: "Preferiti", empty: "Le note preferite compaiono qui", items: $0.items) }
+        StaticConfiguration(kind: "Preferiti", provider: FeedProvider(list: \.favorite)) { ItemsView(title: String(localized: "Preferiti"), empty: String(localized: "Le note preferite compaiono qui"), items: $0.items) }
             .configurationDisplayName("Preferiti").description("Le note che hai segnato come preferite.")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }

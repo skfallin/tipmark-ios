@@ -21,10 +21,10 @@ extension Color {
 enum Palette {
     /// Colori per cartelle, puntine, carte e nastri.
     static let colors: [(name: String, hex: String)] = [
-        ("Rosso", "D9534A"), ("Arancio", "E08A3C"), ("Giallo", "D9B13B"), ("Verde", "4E9F6D"),
-        ("Azzurro", "3F8FC4"), ("Blu", "4A63C9"), ("Viola", "8A5CC2"), ("Rosa", "CF6190"), ("Grigio", "7C828A"),
+        (String(localized: "Rosso"), "D9534A"), (String(localized: "Arancio"), "E08A3C"), (String(localized: "Giallo"), "D9B13B"), (String(localized: "Verde"), "4E9F6D"),
+        (String(localized: "Azzurro"), "3F8FC4"), (String(localized: "Blu"), "4A63C9"), (String(localized: "Viola"), "8A5CC2"), (String(localized: "Rosa"), "CF6190"), (String(localized: "Grigio"), "7C828A"),
     ]
-    static let papers: [(name: String, hex: String)] = [("Bianca", "FFFFFF"), ("Avorio", "FBF6E9"), ("Verde chiaro", "EEF5EC"), ("Grigia", "EFF0F2"), ("Gialla", "FFF7CF"), ("Scura", "2A2B2E")]
+    static let papers: [(name: String, hex: String)] = [(String(localized: "Bianca"), "FFFFFF"), (String(localized: "Avorio"), "FBF6E9"), (String(localized: "Verde chiaro"), "EEF5EC"), (String(localized: "Grigia"), "EFF0F2"), (String(localized: "Gialla"), "FFF7CF"), (String(localized: "Scura"), "2A2B2E")]
 }
 
 extension CGRect {

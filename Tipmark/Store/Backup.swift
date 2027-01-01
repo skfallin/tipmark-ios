@@ -164,7 +164,7 @@ struct BackupJob: Sendable {
             // Il nome della copia dipende dal contenuto: ripristinare due volte non la raddoppia.
             i.id = SHA256.hash(data: Data((i.id.uuidString + old.content).utf8)).withUnsafeBytes { UUID(uuid: $0.loadUnaligned(as: uuid_t.self)) }
             guard !fm.fileExists(atPath: library.appending(path: "\(i.id.uuidString).tipmark").path) else { r.same += 1; continue }
-            i.name += " (dal backup del \(s.date.formatted(.dateTime.day().month())))"
+            i.name += String(localized: " (dal backup del \(s.date.formatted(.dateTime.day().month())))")
             if add(p, i) { r.copies += 1 }
         }
         let font = PersonalFont.url(s.packages), mine = PersonalFont.url(library)
@@ -202,7 +202,7 @@ struct BackupJob: Sendable {
     }
     func refresh() { _ = try? open { saved = BackupJob.list($0) } }
 
-    private struct Lost: LocalizedError { var errorDescription: String? { "Non riesco ad aprire la cartella del backup. Sceglila di nuovo." } }
+    private struct Lost: LocalizedError { var errorDescription: String? { String(localized: "Non riesco ad aprire la cartella del backup. Sceglila di nuovo.") } }
     private func folder() throws -> URL {
         var stale = false
         guard let b = defaults.data(forKey: "backup.cartella"), let u = try? URL(resolvingBookmarkData: b, bookmarkDataIsStale: &stale) else { throw Lost() }

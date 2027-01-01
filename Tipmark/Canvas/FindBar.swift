@@ -48,7 +48,7 @@ struct FindBar: View {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
             TextField("Cerca nella nota", text: $f.query).focused($focus).submitLabel(.search).autocorrectionDisabled().onSubmit { f.step(1) }
             Group { if f.busy { ProgressView() } else if !f.query.isEmpty { Text(f.found.isEmpty ? "Nessuno" : "\(f.index + 1) di \(f.found.count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary) } }
-                .announces(f.busy || f.query.isEmpty ? nil : f.found.isEmpty ? "Nessun risultato" : "Risultato \(f.index + 1) di \(f.found.count)")
+                .announces(f.busy || f.query.isEmpty ? nil : f.found.isEmpty ? String(localized: "Nessun risultato") : String(localized: "Risultato \(f.index + 1) di \(f.found.count)"))
             Group {
                 Button("Precedente", systemImage: "chevron.up") { f.step(-1) }.disabled(f.found.isEmpty)
                 Button("Successivo", systemImage: "chevron.down") { f.step(1) }.disabled(f.found.isEmpty)

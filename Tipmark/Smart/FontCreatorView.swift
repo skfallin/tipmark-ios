@@ -15,7 +15,7 @@ struct FontCreatorView: View {
     private func done(_ c: Character) -> Bool { font?.glyphs[c]?.contains { !$0.strokes.isEmpty } == true }
     private func save() {
         guard changed, let font else { return }
-        do { try font.save(root); changed = false; problem = nil } catch { problem = "Il font non è stato salvato: \(error.localizedDescription)" }
+        do { try font.save(root); changed = false; problem = nil } catch { problem = String(localized: "Il font non è stato salvato: \(error.localizedDescription)") }
     }
     private func go(_ c: Character) { save(); current = c }
     private func step(_ d: Int) {

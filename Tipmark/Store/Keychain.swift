@@ -32,4 +32,4 @@ enum Keychain {
         guard s == errSecSuccess else { throw KeychainError(status: s) }
     }
 }
-struct KeychainError: LocalizedError { let status: OSStatus; var errorDescription: String? { "Il portachiavi non ha salvato la chiave (errore \(status))." } }
+struct KeychainError: LocalizedError { let status: OSStatus; var errorDescription: String? { String(localized: "Il portachiavi non ha salvato la chiave (errore \(status)).") } }

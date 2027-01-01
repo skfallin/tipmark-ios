@@ -5,8 +5,8 @@ import PencilKit
 struct PersonalFont {
     static let cell: CGFloat = 100, baseline: CGFloat = 70, middle: CGFloat = 38, variants = 3
     static let groups: [(title: String, chars: [Character])] = [
-        ("Minuscole", Array("abcdefghijklmnopqrstuvwxyz")), ("Accentate", Array("àèéìòùÈ")), ("Maiuscole", Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ")),
-        ("Numeri", Array("0123456789")), ("Punteggiatura", Array(".,;:!?'\"()-/")), ("Segni", Array("+×÷=<>%€@#&°√π[]*_")),
+        (String(localized: "Minuscole"), Array("abcdefghijklmnopqrstuvwxyz")), (String(localized: "Accentate"), Array("àèéìòùÈ")), (String(localized: "Maiuscole"), Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ")),
+        (String(localized: "Numeri"), Array("0123456789")), (String(localized: "Punteggiatura"), Array(".,;:!?'\"()-/")), (String(localized: "Segni"), Array("+×÷=<>%€@#&°√π[]*_")),
     ]
     static let all = groups.flatMap(\.chars)
 

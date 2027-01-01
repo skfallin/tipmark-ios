@@ -7,7 +7,7 @@ enum CanvasMode: String { case ink, lasso, compass, laser, tape, frame }
 struct FavoritePen: Codable, Equatable, Identifiable {
     var id = UUID()
     var type: String, color: String, width: Double
-    var spoken: String { [title, UIColor(hex: color)?.accessibilityName, "\(Int(width)) pt"].compactMap { $0 }.joined(separator: ", ") }
+    var spoken: String { [title, UIColor(hex: color)?.accessibilityName, String(localized: "\(Int(width)) pt")].compactMap { $0 }.joined(separator: ", ") }
     var tool: PKInkingTool? { PKInkingTool.InkType(rawValue: type).map { PKInkingTool($0, color: UIColor(hex: color) ?? .black, width: width) } }
 }
 
@@ -30,7 +30,7 @@ struct FavoritePen: Codable, Equatable, Identifiable {
         }
         var items: [PKToolPickerItem] = PKToolPicker.defaultToolItems.filter { !($0 is PKToolPickerLassoItem) }
         let at = items.firstIndex { $0 is PKToolPickerEraserItem }.map { $0 + 1 } ?? items.count
-        items.insert(contentsOf: [custom(.lasso, "Lazo", "lasso"), custom(.tape, "Nastro", "rectangle.fill", color: UIColor(hex: "D9B13B")!, width: 32), custom(.compass, "Compasso", "circle.dashed"), custom(.laser, "Laser", "rays")], at: at)
+        items.insert(contentsOf: [custom(.lasso, String(localized: "Lazo"), "lasso"), custom(.tape, String(localized: "Nastro"), "rectangle.fill", color: UIColor(hex: "D9B13B")!, width: 32), custom(.compass, String(localized: "Compasso"), "circle.dashed"), custom(.laser, String(localized: "Laser"), "rays")], at: at)
         picker = PKToolPicker(toolItems: items)
         super.init()
         picker.stateAutosaveName = "tipmark"; picker.showsDrawingPolicyControls = false

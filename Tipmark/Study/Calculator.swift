@@ -1,29 +1,32 @@
 import Foundation
 
 enum CalculatorError: LocalizedError { case broken, zero, impossible
-    var errorDescription: String? { switch self { case .broken: "Espressione incompleta"; case .zero: "Non si può dividere per zero"; case .impossible: "Risultato impossibile o troppo grande" } }
+    var errorDescription: String? { switch self { case .broken: String(localized: "Espressione incompleta"); case .zero: String(localized: "Non si può dividere per zero"); case .impossible: String(localized: "Risultato impossibile o troppo grande") } }
 }
-/// Espressioni scritte all'italiana: virgola decimale, angoli in gradi, "200+10%" vale 220.
+/// Espressioni con la virgola o il punto decimale, secondo il telefono; angoli in gradi, "200+10%" vale 220.
 enum Calculator {
-    static func value(_ s: String) throws -> Double {
+    /// Vero dove i decimali si scrivono con la virgola, come in Italia.
+    static let comma = Locale.current.decimalSeparator != "."
+    static func value(_ s: String, comma: Bool = comma) throws -> Double {
         guard s.count <= 300 else { throw CalculatorError.broken }
-        var p = Parser(s)
+        var p = Parser(s, comma)
         let v = try p.sum()
         guard p.next == nil else { throw CalculatorError.broken }
         guard v.isFinite else { throw CalculatorError.impossible }
         return v
     }
     /// Il risultato come testo che si può rimettere nell'espressione.
-    static func text(_ v: Double, digits: Int = 12) -> String {
-        let f = FloatingPointFormatStyle<Double>.number.locale(Locale(identifier: "it_IT")).grouping(.never).precision(.significantDigits(1...digits))
+    static func text(_ v: Double, digits: Int = 12, comma: Bool = comma) -> String {
+        let f = FloatingPointFormatStyle<Double>.number.locale(Locale(identifier: comma ? "it_IT" : "en_US")).grouping(.never).precision(.significantDigits(1...digits))
         return v != 0 && !(1e-6..<1e15).contains(abs(v)) ? v.formatted(f.notation(.scientific)) : v.formatted(f)
     }
 
     private struct Parser {
         private var c: [Character], i = 0
-        init(_ s: String) {
-            let dots = s.contains(",") // con la virgola decimale, i punti separano le migliaia
-            c = s.compactMap { switch $0 { case " ": nil; case ".": dots ? nil : ","; case "*", "·": "×"; case "/", ":": "÷"; case "−", "–": "-"; default: $0 } }
+        init(_ s: String, _ comma: Bool) {
+            let dots = comma && s.contains(",") // con la virgola decimale, i punti separano le migliaia
+            let commas = !comma && !s.contains(/,(?!\d{3}(?!\d))/) // col punto, le virgole solo davanti a tre cifre: "1,5" resta uno e mezzo
+            c = s.compactMap { switch $0 { case " ": nil; case ".": dots ? nil : ","; case ",": commas ? nil : ","; case "*", "·": "×"; case "/", ":": "÷"; case "−", "–": "-"; default: $0 } }
         }
         var next: Character? { i < c.count ? c[i] : nil }
         private mutating func take(_ x: Character) -> Bool { if next == x { i += 1; return true }; return false }
@@ -87,20 +90,20 @@ struct Units: Identifiable, Hashable {
     var id: String { title }
     static func convert(_ v: Double, from a: Dimension, to b: Dimension) -> Double { b.converter.value(fromBaseUnitValue: a.converter.baseUnitValue(fromValue: v)) }
     static func name(_ u: Dimension) -> String {
-        let f = MeasurementFormatter(); f.locale = Locale(identifier: "it_IT"); f.unitStyle = .long
+        let f = MeasurementFormatter(); f.unitStyle = .long
         let n = f.string(from: u); return n == u.symbol ? n : "\(n) (\(u.symbol))"
     }
     static let all: [Units] = [
-        Units(title: "Lunghezza", units: [UnitLength.kilometers, .meters, .centimeters, .millimeters, .micrometers, .nanometers, .miles, .yards, .feet, .inches, .nauticalMiles, .lightyears]),
-        Units(title: "Peso", units: [UnitMass.kilograms, .grams, .milligrams, .micrograms, .metricTons, .pounds, .ounces]),
-        Units(title: "Temperatura", units: [UnitTemperature.celsius, .fahrenheit, .kelvin]),
-        Units(title: "Superficie", units: [UnitArea.squareMeters, .squareKilometers, .squareCentimeters, .hectares, .acres, .squareFeet, .squareInches]),
-        Units(title: "Volume", units: [UnitVolume.liters, .milliliters, .cubicMeters, .cubicCentimeters, .cups, .fluidOunces, .pints, .gallons, .tablespoons, .teaspoons]),
-        Units(title: "Velocità", units: [UnitSpeed.kilometersPerHour, .metersPerSecond, .milesPerHour, .knots]),
-        Units(title: "Tempo", units: [UnitDuration.hours, .minutes, .seconds, .milliseconds, UnitDuration(symbol: "giorni", converter: UnitConverterLinear(coefficient: 86_400)), UnitDuration(symbol: "settimane", converter: UnitConverterLinear(coefficient: 604_800))]),
-        Units(title: "Dati", units: [UnitInformationStorage.gigabytes, .megabytes, .kilobytes, .bytes, .bits, .terabytes, .gibibytes, .mebibytes]),
-        Units(title: "Energia", units: [UnitEnergy.kilojoules, .joules, .kilocalories, .calories, .kilowattHours]),
-        Units(title: "Potenza", units: [UnitPower.kilowatts, .watts, .horsepower]),
-        Units(title: "Pressione", units: [UnitPressure.bars, .millibars, .hectopascals, .newtonsPerMetersSquared, .poundsForcePerSquareInch, .millimetersOfMercury]),
-        Units(title: "Angolo", units: [UnitAngle.degrees, .radians, .arcMinutes, .arcSeconds, .revolutions])]
+        Units(title: String(localized: "Lunghezza"), units: [UnitLength.kilometers, .meters, .centimeters, .millimeters, .micrometers, .nanometers, .miles, .yards, .feet, .inches, .nauticalMiles, .lightyears]),
+        Units(title: String(localized: "Peso"), units: [UnitMass.kilograms, .grams, .milligrams, .micrograms, .metricTons, .pounds, .ounces]),
+        Units(title: String(localized: "Temperatura"), units: [UnitTemperature.celsius, .fahrenheit, .kelvin]),
+        Units(title: String(localized: "Superficie"), units: [UnitArea.squareMeters, .squareKilometers, .squareCentimeters, .hectares, .acres, .squareFeet, .squareInches]),
+        Units(title: String(localized: "Volume"), units: [UnitVolume.liters, .milliliters, .cubicMeters, .cubicCentimeters, .cups, .fluidOunces, .pints, .gallons, .tablespoons, .teaspoons]),
+        Units(title: String(localized: "Velocità"), units: [UnitSpeed.kilometersPerHour, .metersPerSecond, .milesPerHour, .knots]),
+        Units(title: String(localized: "Tempo"), units: [UnitDuration.hours, .minutes, .seconds, .milliseconds, UnitDuration(symbol: String(localized: "giorni"), converter: UnitConverterLinear(coefficient: 86_400)), UnitDuration(symbol: String(localized: "settimane"), converter: UnitConverterLinear(coefficient: 604_800))]),
+        Units(title: String(localized: "Dati"), units: [UnitInformationStorage.gigabytes, .megabytes, .kilobytes, .bytes, .bits, .terabytes, .gibibytes, .mebibytes]),
+        Units(title: String(localized: "Energia"), units: [UnitEnergy.kilojoules, .joules, .kilocalories, .calories, .kilowattHours]),
+        Units(title: String(localized: "Potenza"), units: [UnitPower.kilowatts, .watts, .horsepower]),
+        Units(title: String(localized: "Pressione"), units: [UnitPressure.bars, .millibars, .hectopascals, .newtonsPerMetersSquared, .poundsForcePerSquareInch, .millimetersOfMercury]),
+        Units(title: String(localized: "Angolo"), units: [UnitAngle.degrees, .radians, .arcMinutes, .arcSeconds, .revolutions])]
 }

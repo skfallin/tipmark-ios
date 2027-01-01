@@ -16,7 +16,7 @@ struct SendView: View {
     @Environment(AppModel.self) private var app
     var body: some View {
         let hub = app.links, id = s.id
-        Panel(title: "Invia a…") {
+        Panel(title: String(localized: "Invia a…")) {
             Form {
                 Section {
                     if let v = hub.vault { Button("Esporta in «\(v)»", systemImage: "square.and.arrow.down.on.square") { hub.toObsidian(s) }.disabled(hub.obsidian[id] == .working) } else { NavigationLink("Collega Obsidian") { LinksSettings() } }

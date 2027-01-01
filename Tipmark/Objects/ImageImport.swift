@@ -12,9 +12,9 @@ extension CanvasController {
     }
     /// L'originale si conserva com'è; a schermo va una copia ridotta.
     func insertImage(_ data: Data, at p: CGPoint? = nil) async {
-        guard let size = Assets.size(of: data) else { session.error = "Questo file non è un'immagine leggibile."; return }
+        guard let size = Assets.size(of: data) else { session.error = String(localized: "Questo file non è un'immagine leggibile."); return }
         let type = Assets.type(of: data)
-        do { let b = try await session.put(data, ext: type); insert(.image(b), size: fitted(size), at: p, name: "Immagine") } catch { session.error = error.localizedDescription }
+        do { let b = try await session.put(data, ext: type); insert(.image(b), size: fitted(size), at: p, name: String(localized: "Immagine")) } catch { session.error = error.localizedDescription }
     }
     func insertVideo(_ url: URL) async {
         do {
@@ -22,8 +22,8 @@ extension CanvasController {
             let im = UIImage(cgImage: try await gen.image(at: .zero).image)
             let data = try Data(contentsOf: url, options: .mappedIfSafe)
             let b = try await session.put(data, ext: url.pathExtension.lowercased()), poster = try await session.put(im.jpegData(compressionQuality: 0.85) ?? Data(), ext: "jpg")
-            insert(.video(b, poster: poster), size: fitted(im.size), name: "Video")
-        } catch { session.error = "Video non leggibile. " + error.localizedDescription }
+            insert(.video(b, poster: poster), size: fitted(im.size), name: String(localized: "Video"))
+        } catch { session.error = String(localized: "Video non leggibile. ") + error.localizedDescription }
     }
     func insertFile(_ url: URL) async {
         let ok = url.startAccessingSecurityScopedResource(); defer { if ok { url.stopAccessingSecurityScopedResource() } }

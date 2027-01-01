@@ -118,7 +118,7 @@ final class ChromeView: UIView {
             l.text = k.collapsed ? "\(k.count)" : "−"; l.textAlignment = .center; l.font = .systemFont(ofSize: k.count > 99 && k.collapsed ? 9 : 12, weight: .semibold)
             l.textColor = k.collapsed ? .white : .secondaryLabel; l.backgroundColor = k.collapsed ? MapLayout.edgeColor : .secondarySystemBackground
             l.layer.cornerRadius = 11; l.clipsToBounds = true
-            l.isAccessibilityElement = true; l.accessibilityTraits = .button; l.accessibilityLabel = k.collapsed ? "Apri il ramo, \(k.count) nodi" : "Chiudi il ramo, \(k.count) nodi"
+            l.isAccessibilityElement = true; l.accessibilityTraits = .button; l.accessibilityLabel = k.collapsed ? String(localized: "Apri il ramo, \(k.count) nodi") : String(localized: "Chiudi il ramo, \(k.count) nodi")
             addSubview(l); return l
         }
         placePins()

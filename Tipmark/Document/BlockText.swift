@@ -51,7 +51,7 @@ final class BlockTextView: UITextView {
 /// Il testo di un blocco: Invio, Cancella e Incolla lavorano sull'intero documento.
 struct BlockText: UIViewRepresentable {
     let e: DocEditor, block: Block
-    var label = "Testo"
+    var label = String(localized: "Testo")
     func makeCoordinator() -> Coordinator { Coordinator(e, block) }
     func makeUIView(context: Context) -> BlockTextView {
         let v = BlockTextView(usingTextLayoutManager: true)

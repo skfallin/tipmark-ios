@@ -69,13 +69,13 @@ enum CanvasSheet: Identifiable, Equatable {
     /// Voci aggiunte al menu della selezione dalle funzioni che arrivano dopo.
     var extraActions: [UIMenuElement] {
         var map: [UIMenuElement] = mapMenu.map { [$0] } ?? []
-        map.append(UIAction(title: "Copia come testo", image: UIImage(systemName: "text.viewfinder")) { [weak self] _ in Task { await self?.copyText() } })
-        map.append(UIAction(title: "Rispondi", image: UIImage(systemName: "sparkles")) { [weak self] _ in self?.answerSelection() })
-        map.append(UIAction(title: "Chiedi altro all'AI", image: UIImage(systemName: "text.bubble")) { [weak self] _ in self?.sheet = .ask(whole: false) })
-        if !session.readOnly { map.append(UIAction(title: "Crea flashcard", image: UIImage(systemName: "rectangle.on.rectangle.angled")) { [weak self] _ in self?.cardFromSelection() }) }
-        if !session.readOnly, !selection.strokes.isEmpty { map.append(UIAction(title: "Sistema la scrittura", image: UIImage(systemName: "wand.and.sparkles")) { [weak self] _ in self?.sheet = .tidy }) }
+        map.append(UIAction(title: String(localized: "Copia come testo"), image: UIImage(systemName: "text.viewfinder")) { [weak self] _ in Task { await self?.copyText() } })
+        map.append(UIAction(title: String(localized: "Rispondi"), image: UIImage(systemName: "sparkles")) { [weak self] _ in self?.answerSelection() })
+        map.append(UIAction(title: String(localized: "Chiedi altro all'AI"), image: UIImage(systemName: "text.bubble")) { [weak self] _ in self?.sheet = .ask(whole: false) })
+        if !session.readOnly { map.append(UIAction(title: String(localized: "Crea flashcard"), image: UIImage(systemName: "rectangle.on.rectangle.angled")) { [weak self] _ in self?.cardFromSelection() }) }
+        if !session.readOnly, !selection.strokes.isEmpty { map.append(UIAction(title: String(localized: "Sistema la scrittura"), image: UIImage(systemName: "wand.and.sparkles")) { [weak self] _ in self?.sheet = .tidy }) }
         guard recorder == nil, let (id, t) = selectedMoment else { return map }
-        return map + [UIAction(title: "Riascolta", image: UIImage(systemName: "waveform")) { [weak self] _ in self?.play(id, at: t) }]
+        return map + [UIAction(title: String(localized: "Riascolta"), image: UIImage(systemName: "waveform")) { [weak self] _ in self?.play(id, at: t) }]
     }
 
     init(session: NoteSession) {
@@ -251,7 +251,7 @@ enum CanvasSheet: Identifiable, Equatable {
             guard n > 8 else { return }
             let o = CanvasObject(layer: session.content.activeLayer, frame: CGRect(center: (from + e) * 0.5, size: CGSize(width: n, height: tapeWidth)), rotation: atan2(e.y - from.y, e.x - from.x),
                                  kind: .tape(color: (palette.custom?.color ?? .systemYellow).hex, revealed: false))
-            session.edit("Nastro") { $0.content.objects.append(o) }
+            session.edit(String(localized: "Nastro")) { $0.content.objects.append(o) }
         case .compassArc:
             guard let c = stage.chrome.compass, abs(sweep) > 0.02, session.canDraw(on: stage.active) else { return }
             addStroke(Self.arc(c, from: pts[0], sweep: sweep), to: session.state[stage.active])
@@ -321,7 +321,7 @@ enum CanvasSheet: Identifiable, Equatable {
         stage.chrome.lifted = []; stage.chrome.live = .identity
         let sel = selection, all = carried, t = move, size = resized
         if cancelled || t.isIdentity && size == nil { stage.reload(); refreshBox(); return }
-        session.edit(size == nil ? "Sposta" : "Ridimensiona") { s in
+        session.edit(size == nil ? String(localized: "Sposta") : String(localized: "Ridimensiona")) { s in
             if let size { if let i = s.content.objects.firstIndex(where: { sel.objects.contains($0.id) }) { s.content.objects[i].frame.size = size; s.content.objects[i].fitHeight() } }
             else { all.apply(t, to: &s) }
         }
@@ -361,23 +361,23 @@ enum CanvasSheet: Identifiable, Equatable {
     func addPin(at p: CGPoint) {
         guard editor == nil, mode != .frame, !session.readOnly else { return }
         let pin = Pin(name: "", color: Palette.colors[0].hex, point: p, zoom: stage.zoom)
-        session.edit("Puntina") { $0.content.pins.append(pin) }
+        session.edit(String(localized: "Puntina")) { $0.content.pins.append(pin) }
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         sheet = .pin(pin.id)
     }
     func go(to pin: Pin) { stage.go(to: pin.point, zoom: pin.zoom, animated: true) }
 
-    static let lockedLayer = "Il livello attivo è bloccato o nascosto."
+    static let lockedLayer = String(localized: "Il livello attivo è bloccato o nascosto.")
 
     // MARK: azioni sulla selezione
-    func deleteSelection() { let s = selection; guard !s.isEmpty else { return }; select(Selection()); session.edit("Elimina") { s.delete(from: &$0) } }
-    func duplicateSelection() { let s = selection; if let n = session.edit("Duplica", { s.duplicate(in: &$0) }) { select(n) } }
-    func moveSelection(to l: UUID) { let s = selection; session.edit("Cambia livello") { s.move(to: l, in: &$0) }; refreshBox() }
-    func restackSelection(front: Bool) { let s = selection; session.edit("Disponi") { s.restack(front: front, in: &$0) } }
+    func deleteSelection() { let s = selection; guard !s.isEmpty else { return }; select(Selection()); session.edit(String(localized: "Elimina")) { s.delete(from: &$0) } }
+    func duplicateSelection() { let s = selection; if let n = session.edit(String(localized: "Duplica"), { s.duplicate(in: &$0) }) { select(n) } }
+    func moveSelection(to l: UUID) { let s = selection; session.edit(String(localized: "Cambia livello")) { s.move(to: l, in: &$0) }; refreshBox() }
+    func restackSelection(front: Bool) { let s = selection; session.edit(String(localized: "Disponi")) { s.restack(front: front, in: &$0) } }
 
     /// Aggiunge un oggetto al centro di ciò che si vede e lo seleziona.
     @discardableResult
-    func insert(_ kind: ObjectKind, size: CGSize, at p: CGPoint? = nil, name: String = "Inserisci") -> CanvasObject? {
+    func insert(_ kind: ObjectKind, size: CGSize, at p: CGPoint? = nil, name: String = String(localized: "Inserisci")) -> CanvasObject? {
         endEditing()
         let l = session.content.activeLayer
         guard session.state.isEditable(l) else { session.error = Self.lockedLayer; return nil }
@@ -440,23 +440,23 @@ extension CanvasController: UIEditMenuInteractionDelegate {
         func act(_ t: String, _ s: String, _ a: UIMenuElement.Attributes = [], _ f: @escaping () -> Void) -> UIAction { UIAction(title: t, image: UIImage(systemName: s), attributes: a) { _ in f() } }
         var out: [UIMenuElement] = [
             // Per primo: sul Duo chiuso il resto finisce dietro la freccia.
-            act("Elimina", "trash", .destructive) { [weak self] in self?.deleteSelection() },
-            act("Copia", "doc.on.doc") { [weak self] in self?.copySelection() },
-            act("Taglia", "scissors") { [weak self] in self?.copySelection(); self?.deleteSelection() },
-            act("Duplica", "plus.square.on.square") { [weak self] in self?.duplicateSelection() },
+            act(String(localized: "Elimina"), "trash", .destructive) { [weak self] in self?.deleteSelection() },
+            act(String(localized: "Copia"), "doc.on.doc") { [weak self] in self?.copySelection() },
+            act(String(localized: "Taglia"), "scissors") { [weak self] in self?.copySelection(); self?.deleteSelection() },
+            act(String(localized: "Duplica"), "plus.square.on.square") { [weak self] in self?.duplicateSelection() },
         ]
         out += extraActions
         let layers = session.content.layers
         if layers.count > 1 {
-            out.append(UIMenu(title: "Livello", image: UIImage(systemName: "square.3.layers.3d"), children: layers.reversed().map { l in
+            out.append(UIMenu(title: String(localized: "Livello"), image: UIImage(systemName: "square.3.layers.3d"), children: layers.reversed().map { l in
                 let on = session.content.objects.contains { selection.objects.contains($0.id) && $0.layer == l.id } || !selection.pick(session.state).strokes[l.id, default: []].isEmpty
                 return UIAction(title: l.name, attributes: l.locked ? .disabled : [], state: on ? .on : .off) { [weak self] _ in self?.moveSelection(to: l.id) }
             }))
         }
         if !selection.objects.isEmpty {
-            out.append(UIMenu(title: "Disponi", image: UIImage(systemName: "square.2.stack.3d"), children: [
-                act("Porta davanti", "square.3.layers.3d.top.filled") { [weak self] in self?.restackSelection(front: true) },
-                act("Porta dietro", "square.3.layers.3d.bottom.filled") { [weak self] in self?.restackSelection(front: false) },
+            out.append(UIMenu(title: String(localized: "Disponi"), image: UIImage(systemName: "square.2.stack.3d"), children: [
+                act(String(localized: "Porta davanti"), "square.3.layers.3d.top.filled") { [weak self] in self?.restackSelection(front: true) },
+                act(String(localized: "Porta dietro"), "square.3.layers.3d.bottom.filled") { [weak self] in self?.restackSelection(front: false) },
             ]))
         }
         return UIMenu(children: out)

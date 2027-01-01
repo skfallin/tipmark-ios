@@ -2,7 +2,7 @@ import SwiftUI
 
 extension Source {
     var symbol: String { switch self { case .title: "textformat"; case .ink: "scribble"; case .text: "character.cursor.ibeam"; case .pdf: "doc.richtext"; case .ocr: "text.viewfinder"; case .audio: "waveform" } }
-    var title: String { switch self { case .title: "Titolo"; case .ink: "Scrittura a mano"; case .text: "Testo"; case .pdf: "PDF"; case .ocr: "Testo in un'immagine"; case .audio: "Trascrizione" } }
+    var title: String { switch self { case .title: String(localized: "Titolo"); case .ink: String(localized: "Scrittura a mano"); case .text: String(localized: "Testo"); case .pdf: String(localized: "PDF"); case .ocr: String(localized: "Testo in un'immagine"); case .audio: String(localized: "Trascrizione") } }
 }
 
 struct SearchView: View {

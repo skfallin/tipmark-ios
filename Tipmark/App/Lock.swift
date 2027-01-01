@@ -34,22 +34,22 @@ import LocalAuthentication
     private func locks(on id: UUID) -> [UUID] { ([library.items[id]].compactMap { $0 } + library.ancestors(of: id)).filter(\.locked).map(\.id) }
     func isClosed(_ id: UUID) -> Bool { !opened.isSuperset(of: locks(on: id)) }
     /// Il nome di ciò che sta dentro una cartella chiusa non si mostra; quello della cartella sì.
-    func title(_ i: Item) -> String { i.kind != .folder && i.locked && isClosed(i.id) || library.ancestors(of: i.id).contains { isClosed($0.id) } ? "Elemento bloccato" : i.name }
-    func open(_ id: UUID) async { if await granted("Sblocca «\(library.items[id].map(title) ?? "")»") { opened.formUnion(locks(on: id)) } }
+    func title(_ i: Item) -> String { i.kind != .folder && i.locked && isClosed(i.id) || library.ancestors(of: i.id).contains { isClosed($0.id) } ? String(localized: "Elemento bloccato") : i.name }
+    func open(_ id: UUID) async { if await granted(String(localized: "Sblocca «\(library.items[id].map(title) ?? "")»")) { opened.formUnion(locks(on: id)) } }
     /// Per ciò che cambia, sposta, elimina o copia fuori: chiede solo se in mezzo c'è qualcosa di chiuso, sottocartelle comprese.
     func allows(_ ids: [UUID], _ why: String) async -> Bool {
         guard ids.contains(where: { isClosed($0) || library.descendants(of: $0).contains { isClosed($0.id) } }) else { return true }
         return await granted(why)
     }
     func toggle(_ id: UUID) async {
-        guard let i = library.items[id], await granted(i.locked ? "Togli il blocco" : "Blocca «\(title(i))»") else { return }
+        guard let i = library.items[id], await granted(i.locked ? String(localized: "Togli il blocco") : String(localized: "Blocca «\(title(i))»")) else { return }
         do { try library.update(id) { $0.locked.toggle() } } catch { failure = error.localizedDescription }
         opened.remove(id); changed()
     }
 
     // MARK: tutta l'app
     func set(enabled on: Bool) async {
-        guard await granted(on ? "Attiva il blocco di Tipmark" : "Togli il blocco di Tipmark") else { return }
+        guard await granted(on ? String(localized: "Attiva il blocco di Tipmark") : String(localized: "Togli il blocco di Tipmark")) else { return }
         enabled = on; defaults.set(on, forKey: "lucchetto"); changed()
     }
     private var exposed: Bool { enabled || here().contains { !locks(on: $0).isEmpty && !isClosed($0) } }
@@ -60,7 +60,7 @@ import LocalAuthentication
     }
     func unseal() async {
         prompt = false
-        if await granted("Apri Tipmark") { sealed = false; cover(false) }
+        if await granted(String(localized: "Apri Tipmark")) { sealed = false; cover(false) }
     }
     /// Rinuncia a riaprire la cartella e torna alla libreria. Con l'app intera bloccata non si può.
     func giveUp() { guard !enabled else { return }; leaveHere(); opened = []; sealed = false; cover(false) }
@@ -82,11 +82,11 @@ import LocalAuthentication
         }
     }
     enum Problem: LocalizedError { case noPasscode, failed
-        var errorDescription: String? { self == .noPasscode ? "Il telefono non ha un codice di blocco. Impostalo dalle Impostazioni dell'iPhone, poi riprova." : "Non è stato possibile sbloccare. Riprova." } }
+        var errorDescription: String? { self == .noPasscode ? String(localized: "Il telefono non ha un codice di blocco. Impostalo dalle Impostazioni dell'iPhone, poi riprova.") : String(localized: "Non è stato possibile sbloccare. Riprova.") } }
     /// Come si sblocca questo telefono.
     static let method: (name: String, symbol: String) = {
         let c = LAContext(); _ = c.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
-        switch c.biometryType { case .faceID: return ("Face ID", "faceid"); case .touchID: return ("Touch ID", "touchid"); default: return ("codice", "lock") }
+        switch c.biometryType { case .faceID: return (String(localized: "Face ID"), "faceid"); case .touchID: return (String(localized: "Touch ID"), "touchid"); default: return (String(localized: "codice"), "lock") }
     }()
 
     // MARK: schermo coperto
@@ -131,7 +131,7 @@ private struct SealedScreen: View {
         ZStack {
             Color(.systemBackground).ignoresSafeArea()
             if lock.sealed {
-                LockedView(title: lock.enabled ? "Tipmark è bloccata" : "Cartella bloccata", failure: lock.failure) { await lock.unseal() } other: {
+                LockedView(title: lock.enabled ? String(localized: "Tipmark è bloccata") : String(localized: "Cartella bloccata"), failure: lock.failure) { await lock.unseal() } other: {
                     if !lock.enabled { Button("Torna alla libreria") { lock.giveUp() } }
                 }
             } else { Image(systemName: "lock.fill").font(.largeTitle).foregroundStyle(.secondary).accessibilityLabel("Contenuto nascosto") }
@@ -157,7 +157,7 @@ struct LockGate<Content: View>: View {
     @Environment(AppModel.self) private var app
     var body: some View {
         if app.lock.isClosed(id) {
-            LockedView(title: app.library.items[id].map { $0.kind == .folder ? "«\(app.lock.title($0))» è bloccata" : app.lock.title($0) } ?? "", failure: app.lock.failure) { app.lock.failure = nil; await app.lock.open(id) } other: {}
+            LockedView(title: app.library.items[id].map { $0.kind == .folder ? String(localized: "«\(app.lock.title($0))» è bloccata") : app.lock.title($0) } ?? "", failure: app.lock.failure) { app.lock.failure = nil; await app.lock.open(id) } other: {}
                 .navigationTitle("").task { if app.lock.here().contains(id) { await app.lock.open(id) } }
         } else { content }
     }

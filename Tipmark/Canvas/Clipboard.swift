@@ -22,7 +22,7 @@ extension CanvasController {
     }
     func copyText() async {
         let t = await selectedText()
-        if t.isEmpty { session.error = "In questa selezione non ho riconosciuto del testo." } else { UIPasteboard.general.string = t }
+        if t.isEmpty { session.error = String(localized: "In questa selezione non ho riconosciuto del testo.") } else { UIPasteboard.general.string = t }
     }
     var canPaste: Bool { let p = UIPasteboard.general; return !session.readOnly && (p.contains(pasteboardTypes: [Clip.type]) || p.hasImages || p.hasStrings || p.hasURLs) }
     func paste(at point: CGPoint? = nil) {
@@ -35,7 +35,7 @@ extension CanvasController {
                 // Solo i file davvero arrivati: niente riquadri vuoti nella nota.
                 let objects = c.objects.filter { $0.kind.blobs.allSatisfy { names[$0] != nil } }
                 let ink = c.strokes.compactMapValues { try? PKDrawing(data: $0).strokes }
-                if let s = session.edit("Incolla", { $0.paste(strokes: ink, objects: objects, moved: at - c.center, to: $0.content.activeLayer) }) { select(s, menu: true) }
+                if let s = session.edit(String(localized: "Incolla"), { $0.paste(strokes: ink, objects: objects, moved: at - c.center, to: $0.content.activeLayer) }) { select(s, menu: true) }
             }
         } else if let d = p.data(forPasteboardType: "public.png") ?? p.data(forPasteboardType: "public.jpeg") ?? p.data(forPasteboardType: "public.heic") ?? p.image?.pngData() {
             Task { await insertImage(d, at: at) }

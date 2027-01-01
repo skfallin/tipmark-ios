@@ -33,7 +33,7 @@ enum LibrarySheet: Identifiable, Hashable { case edit(UUID), move(UUID), newNote
     /// La stessa libreria per l'app e per Siri, che può svegliarla in sottofondo.
     static func shared() throws -> AppModel {
         if let only { return only }
-        try? FileManager.default.removeItem(at: Exporter.folder)
+        Exporter.clear()
         let m = try AppModel(); only = m; return m
     }
 

@@ -36,23 +36,31 @@ enum Zip {
         guard d.count >= 22, let end = try stride(from: d.count - 22, through: max(0, d.count - 22 - 65_535), by: -1).first(where: { try num($0, 4) == 0x06054b50 }) else { throw ZipError.broken }
         let count = try num(end + 10, 2); var at = try num(end + 16, 4)
         guard count != 0xffff, at != 0xffff_ffff else { throw ZipError.tooBig }
-        // Le dimensioni dichiarate bastano: più sotto un file che ne scrive di più viene rifiutato.
-        var total = 0, next = at
-        for _ in 0..<count { total += try num(next + 24, 4); next += 46 + (try num(next + 28, 2)) + (try num(next + 30, 2)) + (try num(next + 32, 2)) }
-        guard total <= most else { throw ZipError.tooBig }
-        guard total <= room else { throw ZipError.noRoom }
+        // Prima si legge e si controlla tutto l'indice, poi si scrive: un archivio rifiutato non lascia niente sul disco.
+        var files: [(name: String, method: Int, sum: Int, size: Int, from: Int, packed: Int)] = [], total = 0
         for _ in 0..<count {
             guard try num(at, 4) == 0x02014b50 else { throw ZipError.broken }
             let method = try num(at + 10, 2), sum = try num(at + 16, 4), packed = try num(at + 20, 4), size = try num(at + 24, 4), n = try num(at + 28, 2), head = try num(at + 42, 4)
             guard packed != 0xffff_ffff, size != 0xffff_ffff, head != 0xffff_ffff else { throw ZipError.tooBig }
-            guard at + 46 + n <= d.count, let name = String(data: d[(at + 46)..<(at + 46 + n)], encoding: .utf8) else { throw ZipError.broken }
+            // iOS non scrive percorsi oltre 1024 byte.
+            guard n <= 1024, at + 46 + n <= d.count, let name = String(data: d[(at + 46)..<(at + 46 + n)], encoding: .utf8) else { throw ZipError.broken }
             // Il nome non ha una somma di controllo, ma è scritto due volte: se le copie non coincidono, il file tornerebbe con un altro nome.
             guard try num(head, 4) == 0x04034b50, try num(head + 26, 2) == n, head + 30 + n <= d.count, d[(head + 30)..<(head + 30 + n)] == d[(at + 46)..<(at + 46 + n)] else { throw ZipError.broken }
             at += 46 + n + (try num(at + 30, 2)) + (try num(at + 32, 2))
             if name.hasSuffix("/") { continue }
-            guard !name.isEmpty, !name.contains("\0"), name.split(separator: "/", omittingEmptySubsequences: false).allSatisfy({ !["", ".", ".."].contains($0) }) else { throw ZipError.broken }
+            let parts = name.split(separator: "/", omittingEmptySubsequences: false)
+            guard !name.contains("\0"), parts.allSatisfy({ !["", ".", ".."].contains($0) }) else { throw ZipError.broken }
             let from = head + 30 + n + (try num(head + 28, 2))
             guard from + packed <= d.count else { throw ZipError.broken }
+            // Anche un file vuoto e ogni sua cartella occupano un blocco da 4 KB. La dimensione dichiarata basta: un file che ne scrive di più viene rifiutato sotto.
+            total += size + 4096 * parts.count
+            files.append((name, method, sum, size, from, packed))
+        }
+        // Se l'indice non finisce dove deve, il numero dei file è sbagliato e ne mancherebbe qualcuno.
+        guard at == end else { throw ZipError.broken }
+        guard total <= most else { throw ZipError.tooBig }
+        guard total <= room else { throw ZipError.noRoom }
+        for (name, method, sum, size, from, packed) in files {
             var out: FileHandle?
             if let u = dir?.appending(path: name) {
                 try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -84,8 +92,6 @@ enum Zip {
             }
             guard done == size, Int(crc) == sum else { throw ZipError.broken }
         }
-        // Se l'indice non finisce dove deve, il numero dei file è sbagliato e ne mancherebbe qualcuno.
-        guard at == end else { throw ZipError.broken }
     }
 }
 enum ZipError: LocalizedError {

@@ -21,9 +21,13 @@ enum Zip {
         return body
     }
 
+    /// Oltre questo un backup non si apre, e `pack` non lo crea: un file piccolo può dichiarare migliaia di GB.
+    static let most = 8 << 30
+
     /// Legge un archivio che può venire da fuori: niente percorsi che escono dalla cartella, solo file normali, somme di controllo verificate. Con `dir` nil controlla e basta.
     /// shortcut: fino a 4 GB, da estendere a Zip64 quando una libreria li supera.
-    static func unpack(_ file: URL, into dir: URL?) throws {
+    /// `room` è lo spazio che i file estratti possono occupare: si controlla prima di scrivere il primo.
+    static func unpack(_ file: URL, into dir: URL?, room: Int = most) throws {
         let d = try Data(contentsOf: file, options: .alwaysMapped)
         func num(_ at: Int, _ n: Int) throws -> Int {
             guard at >= 0, at + n <= d.count else { throw ZipError.broken }
@@ -32,6 +36,11 @@ enum Zip {
         guard d.count >= 22, let end = try stride(from: d.count - 22, through: max(0, d.count - 22 - 65_535), by: -1).first(where: { try num($0, 4) == 0x06054b50 }) else { throw ZipError.broken }
         let count = try num(end + 10, 2); var at = try num(end + 16, 4)
         guard count != 0xffff, at != 0xffff_ffff else { throw ZipError.tooBig }
+        // Le dimensioni dichiarate bastano: più sotto un file che ne scrive di più viene rifiutato.
+        var total = 0, next = at
+        for _ in 0..<count { total += try num(next + 24, 4); next += 46 + (try num(next + 28, 2)) + (try num(next + 30, 2)) + (try num(next + 32, 2)) }
+        guard total <= most else { throw ZipError.tooBig }
+        guard total <= room else { throw ZipError.noRoom }
         for _ in 0..<count {
             guard try num(at, 4) == 0x02014b50 else { throw ZipError.broken }
             let method = try num(at + 10, 2), sum = try num(at + 16, 4), packed = try num(at + 20, 4), size = try num(at + 24, 4), n = try num(at + 28, 2), head = try num(at + 42, 4)
@@ -80,6 +89,12 @@ enum Zip {
     }
 }
 enum ZipError: LocalizedError {
-    case broken, tooBig
-    var errorDescription: String? { self == .broken ? "Questo file di backup è rovinato o non è di Tipmark." : "La libreria supera i 4 GB: troppo per un solo file. Usa il backup in una cartella." }
+    case broken, tooBig, noRoom
+    var errorDescription: String? {
+        switch self {
+        case .broken: "Questo file di backup è rovinato o non è di Tipmark."
+        case .tooBig: "La libreria è troppo grande per un solo file. Usa il backup in una cartella."
+        case .noRoom: "Non c'è abbastanza spazio libero per aprire questo backup. Libera spazio e riprova."
+        }
+    }
 }

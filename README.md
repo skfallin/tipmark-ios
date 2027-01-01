@@ -140,7 +140,7 @@ Everything optional is in `Impostazioni` (Settings). API keys are stored in the 
 ### Good to know
 
 * The app lock hides the app behind Face ID or the passcode. It does not encrypt your notes, and anyone who has a backup file can read it.
-* Only import backups you trust: there is no limit yet on how much space a crafted file can take once unpacked.
+* A single-file backup can hold up to 8 GB once unpacked. For a larger library, use the folder backup.
 * iCloud sync, Google Drive backup, sending to Notion and Todoist, and the external display have automated tests or code only. They have not been tried with real accounts and hardware yet.
 * Audio, text documents, mind maps, flashcards, the app lock, widgets and Obsidian have been tried in the simulator, not on an iPhone.
 
@@ -148,7 +148,6 @@ Everything optional is in `Impostazioni` (Settings). API keys are stored in the 
 
 ## Roadmap
 
-- [ ] Limit the unpacked size of imported backups
 - [ ] Try iCloud, Google Drive, Notion and Todoist with real accounts
 
 See the [open issues](https://github.com/skfallin/tipmark-ios/issues) for proposed features and known problems.

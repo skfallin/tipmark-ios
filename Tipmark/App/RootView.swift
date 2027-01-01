@@ -51,7 +51,7 @@ struct RootView: View {
                 if !app.library.unreadable.isEmpty { try? app.library.reload() }
                 app.cloud.soon(); if !app.lock.sealed { finishInBackground { await app.dailyBackups() } }
             }
-            if p == .background { finishInBackground { await app.refreshWidgets(); await app.cloud.now() } }
+            if p == .background { finishInBackground { await app.refreshWidgets(); await app.cloud.now(); await app.refreshWidgets() } }
         }
         .onOpenURL { u in if u.isFileURL { app.receive(u) } else if let l = DeepLink(u) { app.follow(l) } }
         .onChange(of: app.lock.sealed) { _, on in if !on { app.resume(); finishInBackground { await app.dailyBackups() } } }

@@ -130,6 +130,30 @@ final class FakeNet: URLProtocol, @unchecked Sendable {
         AIProvider.address = a; AIProvider.openai.allowed = false
         #expect(throws: AIError.notAllowed) { try AIProvider.openai.engine() }
     }
+    /// Con due finestre l'indirizzo può cambiare mentre si legge l'avviso: il permesso resta a chi c'era scritto.
+    @Test func consentGoesToWhoWasShown() throws {
+        let old = AIProvider.address, id = UUID().uuidString.lowercased()
+        let a = "http://192.168.1.20:11434/v1", b = "https://due-\(id).example.com/v1", had = UserDefaults.standard.bool(forKey: "ai.permesso." + AIProvider.account(a))
+        defer {
+            UserDefaults.standard.set(had, forKey: "ai.permesso." + AIProvider.account(a)); try? AIProvider.forget(AIProvider.account(b)); AIProvider.address = old
+        }
+        AIProvider.address = a; AIProvider.openai.allowed = false
+        let t = AITarget(.openai)
+        #expect(t.title == "192.168.1.20:11434" && t.isPlain)
+        #expect(throws: AIError.notAllowed) { try t.engine() }
+        AIProvider.address = b; t.allow()
+        #expect(throws: AIError.changed) { try t.engine() }
+        #expect(throws: AIError.notAllowed) { try AITarget(.openai).engine() }
+        #expect(!AITarget(.openai).isPlain && AIProvider.others.contains(t.account))
+        AIProvider.address = a; #expect(try t.engine().isExternal && !AIProvider.others.contains(t.account))
+    }
+    @Test func oldServicesCanBeForgotten() throws {
+        let a = AIProvider.account("https://tre-\(UUID().uuidString.lowercased()).example.com/v1"); defer { try? AIProvider.forget(a) }
+        try Keychain.set("chiave", for: a); #expect(AIProvider.others.contains(a))
+        UserDefaults.standard.set(true, forKey: "ai.permesso." + a)
+        try AIProvider.forget(a)
+        #expect(!AIProvider.others.contains(a) && !Keychain.has(a) && !UserDefaults.standard.bool(forKey: "ai.permesso." + a))
+    }
     @Test func privacyPolicyIsInTheApp() throws {
         #expect(PrivacyView.parts.count > 5 && PrivacyView.parts.allSatisfy { !$0.title.isEmpty && !$0.text.isEmpty })
         #expect(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy") != nil)

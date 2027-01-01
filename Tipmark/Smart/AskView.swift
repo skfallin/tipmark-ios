@@ -21,7 +21,8 @@ struct AskView: View {
     @State private var cards: [Flashcard] = []
     @State private var error: String?
     @State private var problem: String?
-    @State private var consent: AIProvider?
+    @State private var target = AITarget(.chosen)
+    @State private var consent: AITarget?
     @FocusState private var asking: Bool
 
     private var picture: Data? { sendImage && (provider != .apple || AppleEngine.seesImages) ? image : nil }
@@ -38,12 +39,12 @@ struct AskView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Chiudi", systemImage: "xmark") { dismiss() } }
                 if done { ToolbarItem(placement: .topBarTrailing) { Button("Nuova richiesta", systemImage: "arrow.counterclockwise") { answer = nil; cards = []; error = nil } } }
             }
-            .onAppear { provider = .chosen; problem = provider.problem }
+            .onAppear { provider = .chosen; problem = provider.problem; target = AITarget(provider) }
         }
         .interactiveDismissDisabled(work != nil || done || !question.isEmpty)
         .task { guard loading else { return }; (text, image) = await load(); loading = false }
         .onDisappear { work?.cancel() }
-        .aiConsent($consent) { send() }
+        .aiConsent($consent) { _ in send() }
     }
 
     @ViewBuilder private var form: some View {
@@ -53,15 +54,15 @@ struct AskView: View {
         }.disabled(work != nil)
         Section {
             Picker("Risponde", selection: $provider) { ForEach(AIProvider.allCases) { Text($0.title).tag($0) } }
-                .onChange(of: provider) { _, p in AIProvider.chosen = p; problem = p.problem; error = nil }.disabled(work != nil)
+                .onChange(of: provider) { _, p in AIProvider.chosen = p; problem = p.problem; target = AITarget(p); error = nil }.disabled(work != nil)
             if let problem { Label(problem, systemImage: "exclamationmark.triangle").font(.callout) }
             NavigationLink("Impostazioni dell'AI") { AISettingsView() }.disabled(work != nil)
             Button { work == nil ? send() : work?.cancel() } label: {
-                HStack { if work != nil { ProgressView().padding(.trailing, 4) }; Text(work != nil ? "Interrompi" : provider == .apple ? "Chiedi ad Apple" : "Invia a \(provider.title)").fontWeight(.semibold) }.frame(maxWidth: .infinity)
+                HStack { if work != nil { ProgressView().padding(.trailing, 4) }; Text(work != nil ? "Interrompi" : provider == .apple ? "Chiedi ad Apple" : "Invia a \(target.title)").fontWeight(.semibold) }.frame(maxWidth: .infinity)
             }.disabled(work == nil && !ready)
             if let error { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red).font(.callout) }
         } footer: {
-            Text(provider == .apple ? "Resta tutto su questo iPhone." : "Il contenuto qui sotto esce dall'iPhone e va a \(provider.title)\(provider.model.isEmpty ? "" : ", modello \(provider.model)"). L'eventuale costo è sul tuo account.")
+            Text(provider == .apple ? "Resta tutto su questo iPhone." : "Il contenuto qui sotto esce dall'iPhone e va a \(target.title)\(provider.model.isEmpty ? "" : ", modello \(provider.model)"). L'eventuale costo è sul tuo account.")
         }
         Section {
             if loading { HStack { ProgressView(); Text("Leggo il testo…").foregroundStyle(.secondary) } } else {
@@ -76,7 +77,7 @@ struct AskView: View {
 
     @ViewBuilder private var result: some View {
         if let answer {
-            Section { Text(answer).textSelection(.enabled) } footer: { Text("Scritto da \(provider.title). Può contenere errori.") }
+            Section { Text(answer).textSelection(.enabled) } footer: { Text("Scritto da \(target.title). Può contenere errori.") }
             Section {
                 if let insert { Button("Inserisci", systemImage: "text.badge.plus") { insert(answer); dismiss() } }
                 Button("Copia", systemImage: "document.on.document") { UIPasteboard.general.string = answer }
@@ -86,18 +87,21 @@ struct AskView: View {
             Section {
                 ForEach(cards) { c in VStack(alignment: .leading, spacing: 4) { Text(c.front).fontWeight(.medium); Text(c.back).foregroundStyle(.secondary) }.accessibilityElement(children: .combine) }
                     .onDelete { cards.remove(atOffsets: $0) }
-            } footer: { Text("Scorri una scheda verso sinistra per scartarla. Scritte da \(provider.title): possono contenere errori.") }
+            } footer: { Text("Scorri una scheda verso sinistra per scartarla. Scritte da \(target.title): possono contenere errori.") }
         }
     }
 
     private func send() {
-        guard provider.allowed else { asking = false; consent = provider; return }
         asking = false; error = nil
-        let r = task.request(question, text: text, image: picture), kind = task, p = provider
+        let engine: any AIEngine
+        do { engine = try target.engine() } catch AIError.notAllowed { consent = target; return } catch {
+            self.error = error.localizedDescription; problem = provider.problem; target = AITarget(provider); return
+        }
+        let r = task.request(question, text: text, image: picture), kind = task
         work = Task {
             defer { work = nil }
             do {
-                let t = try await p.engine().answer(r); try Task.checkCancellation()
+                let t = try await engine.answer(r); try Task.checkCancellation()
                 if kind == .cards { cards = try AITask.cards(in: t) } else { answer = t }
             } catch is CancellationError {} catch { self.error = error.localizedDescription }
         }
@@ -106,12 +110,12 @@ struct AskView: View {
 
 extension View {
     /// Chiede una volta per servizio se può ricevere gli appunti, dicendo cosa parte e chi lo riceve.
-    func aiConsent(_ provider: Binding<AIProvider?>, then: @escaping () -> Void) -> some View {
-        alert("Mandare i tuoi appunti a \(provider.wrappedValue?.title ?? "")?", isPresented: Binding(get: { provider.wrappedValue != nil }, set: { if !$0 { provider.wrappedValue = nil } }), presenting: provider.wrappedValue) { p in
-            Button("Permetti e invia") { p.allowed = true; then() }
+    func aiConsent(_ target: Binding<AITarget?>, then: @escaping (AITarget) -> Void) -> some View {
+        alert("Mandare i tuoi appunti a \(target.wrappedValue?.title ?? "")?", isPresented: Binding(get: { target.wrappedValue != nil }, set: { if !$0 { target.wrappedValue = nil } }), presenting: target.wrappedValue) { t in
+            Button("Permetti e invia") { t.allow(); then(t) }
             Button("Annulla", role: .cancel) {}
-        } message: { p in
-            Text("Per rispondere, \(p.title) riceve il testo che hai scelto e, se c'è, l'immagine della selezione. Il permesso vale anche per le prossime richieste a questo servizio. Lo togli quando vuoi in Impostazioni, AI.")
+        } message: { t in
+            Text("Per rispondere, \(t.title) riceve la tua domanda, il testo letto dalla selezione o da tutta la nota e, se c'è, l'immagine della selezione.\(t.isPlain ? " Il collegamento non è cifrato: chi è sulla stessa rete può leggere tutto." : "") Il permesso vale anche per le prossime richieste a questo servizio. Lo togli quando vuoi in Impostazioni, AI.")
         }
     }
 }
@@ -123,7 +127,7 @@ struct AISettingsView: View {
             Section {
                 Picker("Di solito risponde", selection: $provider) { ForEach(AIProvider.allCases) { Text($0.title).tag($0) } }.onChange(of: provider) { _, p in AIProvider.chosen = p }
             } footer: { Text(AppleEngine.missing() ?? "Il modello di Apple è pronto: gratuito e tutto sull'iPhone.") }
-            ServiceSection(provider: .anthropic, note: "Il testo va ai server di Anthropic. Con i modelli Opus le richieste vengono conservate per 30 giorni.")
+            ServiceSection(provider: .anthropic, note: "Testo e immagini che mandi vanno ai server di Anthropic. Con i modelli Opus le richieste vengono conservate per 30 giorni.")
             ServiceSection(provider: .openai, note: "Con un indirizzo diverso puoi usare un altro servizio compatibile, o un modello su un computer di casa (per esempio http://192.168.1.20:11434/v1). Ogni indirizzo ha la sua chiave.")
         }.navigationTitle("AI").navigationBarTitleDisplayMode(.inline)
     }
@@ -136,6 +140,7 @@ private struct ServiceSection: View {
     @State private var model = ""
     @State private var hasKey = false
     @State private var allowed = false
+    @State private var others: [String] = []
     @State private var found: [String] = []
     @State private var status: (ok: Bool, text: String)?
     @State private var checking = false
@@ -159,12 +164,19 @@ private struct ServiceSection: View {
                 if !all.isEmpty { Menu("Scegli un modello", systemImage: "chevron.up.chevron.down") { ForEach(all, id: \.self) { m in Button(m) { model = m } } }.labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44) }
             }
             Button { check() } label: { HStack { Text("Prova il collegamento"); if checking { Spacer(); ProgressView() } } }.disabled(checking)
+            if provider == .openai {
+                ForEach(others, id: \.self) { a in
+                    let name = String(a.dropFirst("openai:".count)).replacing(#/:0$/#, with: "")
+                    LabeledContent { Button("Dimentica", role: .destructive) { forget(a) }.accessibilityLabel("Dimentica \(name)") } label: { Text(name); Text("Ha ancora il permesso o una chiave") }
+                }
+            }
             if let status { Label(status.text, systemImage: status.ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill").foregroundStyle(status.ok ? .green : .red).font(.callout) }
         } header: { Text(provider == .openai ? "OpenAI o compatibile" : provider.title) } footer: { Text(note + " La chiave resta nel portachiavi di questo iPhone.") }
         .autocorrectionDisabled().textInputAutocapitalization(.never)
         .onAppear(perform: refresh)
     }
-    private func refresh() { hasKey = Keychain.has(provider.account); allowed = provider.allowed; model = provider.model; found = [] }
+    private func refresh() { hasKey = Keychain.has(provider.account); allowed = provider.allowed; model = provider.model; found = []; others = AIProvider.others }
+    private func forget(_ account: String) { do { try AIProvider.forget(account); status = nil } catch { status = (false, error.localizedDescription) }; others = AIProvider.others }
     private func store(_ k: String?) {
         do { try Keychain.set(k, for: provider.account); key = ""; status = nil; refresh() } catch { status = (false, error.localizedDescription) }
     }

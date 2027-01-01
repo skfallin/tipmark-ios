@@ -37,7 +37,7 @@ enum CanvasSheet: Identifiable, Equatable {
     /// L'AI sta rispondendo alla selezione.
     var thinking: Thinking?
     /// Il servizio che aspetta il permesso per rispondere alla selezione.
-    var consent: AIProvider?
+    var consent: AITarget?
     var fingerDraws: Bool { didSet { UserDefaults.standard.set(fingerDraws, forKey: "fingerDraws"); stage.refreshTools() } }
     /// Spenta: niente tavolozza, non si scrive e la penna scorre il foglio come un dito.
     var penOn: Bool { didSet { UserDefaults.standard.set(!penOn, forKey: "penOff"); if !penOn { use(.ink) }; stage.refreshTools(); appeared() } }

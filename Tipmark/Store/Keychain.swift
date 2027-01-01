@@ -3,8 +3,9 @@ import Security
 
 /// Le chiavi stanno solo qui: mai nelle note, nelle copie di riserva o nei messaggi d'errore.
 enum Keychain {
+    private static var service: String { (Bundle.main.bundleIdentifier ?? "") + ".chiavi" }
     private static func query(_ account: String) -> [CFString: Any] {
-        [kSecClass: kSecClassGenericPassword, kSecAttrService: (Bundle.main.bundleIdentifier ?? "") + ".chiavi", kSecAttrAccount: account]
+        [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account]
     }
     static func get(_ account: String) -> String? {
         var q = query(account), out: CFTypeRef?; q[kSecReturnData] = true
@@ -13,6 +14,12 @@ enum Keychain {
     }
     /// Falso solo se la chiave non c'è: se il portachiavi non risponde (iPhone bloccato) non va chiesta di nuovo.
     static func has(_ account: String) -> Bool { SecItemCopyMatching(query(account) as CFDictionary, nil) != errSecItemNotFound }
+    static func accounts() -> [String] {
+        let q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecMatchLimit: kSecMatchLimitAll, kSecReturnAttributes: true]
+        var out: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess else { return [] }
+        return (out as? [[CFString: Any]] ?? []).compactMap { $0[kSecAttrAccount] as? String }
+    }
     /// Vuoto o nil: la chiave viene tolta.
     static func set(_ value: String?, for account: String) throws {
         let v = value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""

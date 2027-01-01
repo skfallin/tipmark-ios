@@ -47,9 +47,12 @@ enum Zip {
             // Il nome non ha una somma di controllo, ma è scritto due volte: se le copie non coincidono, il file tornerebbe con un altro nome.
             guard try num(head, 4) == 0x04034b50, try num(head + 26, 2) == n, head + 30 + n <= d.count, d[(head + 30)..<(head + 30 + n)] == d[(at + 46)..<(at + 46 + n)] else { throw ZipError.broken }
             at += 46 + n + (try num(at + 30, 2)) + (try num(at + 32, 2))
-            if name.hasSuffix("/") { continue }
-            let parts = name.split(separator: "/", omittingEmptySubsequences: false)
-            guard !name.contains("\0"), parts.allSatisfy({ !["", ".", ".."].contains($0) }) else { throw ZipError.broken }
+            // Si ragiona sui byte, come il disco: per String una «/» seguita da un accento combinante non è più una «/».
+            let bytes = Array(name.utf8), parts = bytes.split(separator: 0x2f, omittingEmptySubsequences: false)
+            if bytes.last == 0x2f { continue }
+            guard !bytes.contains(0), parts.allSatisfy({ ![[], [0x2e], [0x2e, 0x2e]].contains(Array($0)) }) else { throw ZipError.broken }
+            guard parts.count <= 64 else { throw ZipError.tooBig }
+            guard method == 8 || (method == 0 && packed == size) else { throw ZipError.broken }
             let from = head + 30 + n + (try num(head + 28, 2))
             guard from + packed <= d.count else { throw ZipError.broken }
             // Anche un file vuoto e ogni sua cartella occupano un blocco da 4 KB. La dimensione dichiarata basta: un file che ne scrive di più viene rifiutato sotto.

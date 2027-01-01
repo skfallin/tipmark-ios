@@ -136,7 +136,8 @@ enum Exporter {
         let old = f.appendingPathExtension("vecchia"), fm = FileManager.default
         try? fm.createDirectory(at: old, withIntermediateDirectories: true)
         try? fm.moveItem(at: f, to: old.appending(path: UUID().uuidString))
-        return Task.detached(priority: .utility) { try? FileManager.default.removeItem(at: old) }
+        // Via il contenuto e non la cartella, che un'altra chiamata può star usando.
+        return Task.detached(priority: .utility) { for u in (try? FileManager.default.contentsOfDirectory(at: old, includingPropertiesForKeys: nil)) ?? [] { try? FileManager.default.removeItem(at: u) } }
     }
     static func temp(_ d: Data, name: String, ext: String) throws -> URL {
         let dir = folder.appending(path: UUID().uuidString)

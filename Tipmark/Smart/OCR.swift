@@ -8,6 +8,8 @@ struct OCRLine: Codable, Equatable, Sendable { var text: String; var box: CGRect
 enum OCR {
     static let folder = URL.cachesDirectory.appending(path: "Testo letto")
     static func lines(_ key: String, image: () async -> CGImage?) async -> [OCRLine] {
+        // La chiave è il nome di un allegato, con in coda la pagina per i PDF.
+        guard Package.isBlob(key) else { return [] }
         let u = folder.appending(path: key + ".json")
         if let d = try? Data(contentsOf: u), let l = try? JSONDecoder().decode([OCRLine].self, from: d) { return l }
         guard !Task.isCancelled, let im = await image(), let l = try? await read(im) else { return [] }

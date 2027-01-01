@@ -74,5 +74,11 @@ import PencilKit
         #expect(FileName.safe("a/b") == "a-b"); #expect(FileName.safe("") == "Senza titolo"); #expect(FileName.safe("📐", ext: "png") == "📐.png")
         #expect(FileName.safe("Note", ext: "md", avoiding: ["note.md", "Note 2.md"]) == "Note 3.md"); #expect(FileName.safe("../x") == "-x" || FileName.safe("../x") == "x")
         #expect(FileName.safe(String(repeating: "è", count: 400)).utf8.count <= 180)
+        for n in [".nascosto", ".\u{301}nascosto", "..\u{301}.\u{301}x", "\0.x", "/\u{301}x"] {
+            let s = FileName.safe(n); #expect(s.utf8.first != 46 && !s.utf8.contains(47) && !s.utf8.contains(0))
+        }
+        #expect(FileName.safe(".\u{301}") == "Senza titolo"); #expect(FileName.safe(". .nascosto") == "nascosto"); #expect(FileName.safe("a", ext: "  ") == "a")
+        #expect(FileName.safe("a", ext: "p/../n\0g") == "a.p-..-n-g"); #expect(FileName.safe("a", ext: "/\u{301}x").utf8.contains(47) == false)
+        #expect(FileName.safe(String(repeating: "è", count: 400), ext: String(repeating: "x", count: 400), avoiding: ["a"]).utf8.count <= 221)
     }
 }

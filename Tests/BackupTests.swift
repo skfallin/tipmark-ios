@@ -128,4 +128,18 @@ import UIKit
         #expect(FileManager.default.fileExists(atPath: r.appending(path: "Dispensa.docx/Dentro.docx").path))
         #expect(FileManager.default.fileExists(atPath: r.appending(path: "Dispensa 2.docx").path))
     }
+    /// Il simulatore non ha i permessi veri del telefono: qui si controlla che il segnalibro scaduto venga sostituito e la cartella resti raggiungibile.
+    @Test func aMovedFolderRenewsItsBookmark() async throws {
+        func stale(_ d: UserDefaults) throws -> Bool { var s = false; _ = try URL(resolvingBookmarkData: #require(d.data(forKey: "backup.cartella")), bookmarkDataIsStale: &s); return s }
+        let l = try Library(root: tempDir()), d = UserDefaults(suiteName: UUID().uuidString)!, b = Backup(library: l, defaults: d)
+        _ = try l.create(.document, name: "A", in: nil, content: text("a"))
+        let old = tempDir(), new = tempDir().appending(path: "Spostata")
+        b.choose(old); try FileManager.default.moveItem(at: old, to: new)
+        #expect(try stale(d))
+        await b.now()
+        #expect(b.failure == nil && b.saved.count == 1 && BackupJob.list(new).count == 1)
+        #expect(try !stale(d))
+        try FileManager.default.removeItem(at: new); await b.now()
+        #expect(b.failure != nil)
+    }
 }

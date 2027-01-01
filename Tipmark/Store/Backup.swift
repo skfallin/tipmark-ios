@@ -203,15 +203,13 @@ struct BackupJob: Sendable {
     func refresh() { _ = try? open { saved = BackupJob.list($0) } }
 
     private struct Lost: LocalizedError { var errorDescription: String? { String(localized: "Non riesco ad aprire la cartella del backup. Sceglila di nuovo.") } }
-    private func folder() throws -> URL {
+    private func open<T>(_ f: (URL) throws -> T) throws -> T {
         var stale = false
         guard let b = defaults.data(forKey: "backup.cartella"), let u = try? URL(resolvingBookmarkData: b, bookmarkDataIsStale: &stale) else { throw Lost() }
-        if stale, let n = try? u.bookmarkData() { defaults.set(n, forKey: "backup.cartella") }
-        return u
-    }
-    private func open<T>(_ f: (URL) throws -> T) throws -> T {
-        let u = try folder(), ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
+        let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
         guard FileManager.default.fileExists(atPath: u.path) else { throw Lost() }
+        // Il segnalibro si rinnova solo ad accesso aperto: prima iOS lo rifiuta. Se non riesce, ci riprova la volta dopo.
+        if stale, let n = try? u.bookmarkData() { defaults.set(n, forKey: "backup.cartella") }
         return try f(u)
     }
 

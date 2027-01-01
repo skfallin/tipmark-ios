@@ -45,5 +45,8 @@ Puoi cambiare idea nelle Impostazioni dell'iPhone.
 ## Eliminare i dati
 Eliminando l'app spariscono le note salvate sul telefono. Le copie in iCloud, i backup (anche quelli dell'iPhone) e i file esportati restano dove li hai messi e vanno cancellati da lì.
 
+## Chi è il titolare
+Il titolare del trattamento dei dati è Francesco Torino, che sviluppa Tipmark.
+
 ## Aggiornamenti
 Questo testo è aggiornato al 1 gennaio 2027. Se cambia il modo in cui Tipmark tratta i dati, cambia anche questa pagina.

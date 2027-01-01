@@ -131,6 +131,14 @@ enum Exporter {
     }
     /// File da condividere, con il nome della nota; la cartella si svuota all'avvio.
     static let folder = FileManager.default.temporaryDirectory.appending(path: "Esporta")
+    /// La sposta subito e la cancella in sottofondo, così l'app si apre anche se dentro c'è molto. Ciò che resta da un avvio interrotto va via al prossimo.
+    @discardableResult static func clear(_ f: URL = folder) -> Task<Void, Never> {
+        let old = f.appendingPathExtension("vecchia"), fm = FileManager.default
+        try? fm.createDirectory(at: old, withIntermediateDirectories: true)
+        try? fm.moveItem(at: f, to: old.appending(path: UUID().uuidString))
+        // Via il contenuto e non la cartella, che un'altra chiamata può star usando.
+        return Task.detached(priority: .utility) { for u in (try? FileManager.default.contentsOfDirectory(at: old, includingPropertiesForKeys: nil)) ?? [] { try? FileManager.default.removeItem(at: u) } }
+    }
     static func temp(_ d: Data, name: String, ext: String) throws -> URL {
         let dir = folder.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

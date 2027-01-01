@@ -11,13 +11,14 @@ protocol AIEngine: Sendable {
 
 /// Testi fissi: quello che scrive il servizio non arriva mai a schermo, perché può contenere la chiave.
 enum AIError: LocalizedError, Equatable {
-    case badKey, offline, noCredit, rateLimited, unavailable, tooLong, badAnswer, refused, rejected, silent
+    case badKey, offline, noCredit, rateLimited, unavailable, tooLong, badAnswer, refused, rejected, silent, notAllowed
     var errorDescription: String? {
         switch self {
         case .badKey: "La chiave manca, non è valida o non ha i permessi. Controllala nelle impostazioni dell'AI."
         case .offline: "Non c'è connessione a internet."
         case .noCredit: "Il credito del tuo account è finito, o hai raggiunto il limite di spesa."
         case .rateLimited: "Troppe richieste in poco tempo. Riprova tra qualche minuto."
+        case .notAllowed: "Non hai dato il permesso di mandare gli appunti a questo servizio."
         case .silent: "Il modello di Apple non ha risposto. Riprova tra poco, o scegli un altro servizio."
         case .unavailable: "Il servizio o il modello scelto non è raggiungibile. Controlla il nome del modello, oppure riprova più tardi."
         case .tooLong: "Il testo è troppo lungo per questo modello. Selezionane una parte."
@@ -100,8 +101,16 @@ enum AIProvider: String, CaseIterable, Identifiable {
     }
     var account: String { self == .openai ? Self.account(Self.address) : rawValue }
 
+    /// Il permesso di mandare appunti fuori dall'iPhone vale per un solo servizio, come la chiave.
+    var allowed: Bool {
+        get { self == .apple || UserDefaults.standard.bool(forKey: "ai.permesso." + account) }
+        nonmutating set { UserDefaults.standard.set(newValue, forKey: "ai.permesso." + account) }
+    }
+
+    /// Ogni domanda passa da qui: senza permesso non parte nulla.
     func engine() throws -> any AIEngine {
-        switch self {
+        guard allowed else { throw AIError.notAllowed }
+        return switch self {
         case .apple: AppleEngine()
         case .anthropic: AnthropicEngine(key: Keychain.get(account) ?? "", model: model)
         case .openai: try OpenAIEngine(key: Keychain.get(account) ?? "", model: model, address: Self.address)

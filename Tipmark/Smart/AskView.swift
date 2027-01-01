@@ -21,6 +21,7 @@ struct AskView: View {
     @State private var cards: [Flashcard] = []
     @State private var error: String?
     @State private var problem: String?
+    @State private var consent: AIProvider?
     @FocusState private var asking: Bool
 
     private var picture: Data? { sendImage && (provider != .apple || AppleEngine.seesImages) ? image : nil }
@@ -42,6 +43,7 @@ struct AskView: View {
         .interactiveDismissDisabled(work != nil || done || !question.isEmpty)
         .task { guard loading else { return }; (text, image) = await load(); loading = false }
         .onDisappear { work?.cancel() }
+        .aiConsent($consent) { send() }
     }
 
     @ViewBuilder private var form: some View {
@@ -89,6 +91,7 @@ struct AskView: View {
     }
 
     private func send() {
+        guard provider.allowed else { asking = false; consent = provider; return }
         asking = false; error = nil
         let r = task.request(question, text: text, image: picture), kind = task, p = provider
         work = Task {
@@ -97,6 +100,18 @@ struct AskView: View {
                 let t = try await p.engine().answer(r); try Task.checkCancellation()
                 if kind == .cards { cards = try AITask.cards(in: t) } else { answer = t }
             } catch is CancellationError {} catch { self.error = error.localizedDescription }
+        }
+    }
+}
+
+extension View {
+    /// Chiede una volta per servizio se può ricevere gli appunti, dicendo cosa parte e chi lo riceve.
+    func aiConsent(_ provider: Binding<AIProvider?>, then: @escaping () -> Void) -> some View {
+        alert("Mandare i tuoi appunti a \(provider.wrappedValue?.title ?? "")?", isPresented: Binding(get: { provider.wrappedValue != nil }, set: { if !$0 { provider.wrappedValue = nil } }), presenting: provider.wrappedValue) { p in
+            Button("Permetti e invia") { p.allowed = true; then() }
+            Button("Annulla", role: .cancel) {}
+        } message: { p in
+            Text("Per rispondere, \(p.title) riceve il testo che hai scelto e, se c'è, l'immagine della selezione. Il permesso vale anche per le prossime richieste a questo servizio. Lo togli quando vuoi in Impostazioni, AI.")
         }
     }
 }
@@ -120,6 +135,7 @@ private struct ServiceSection: View {
     @State private var key = ""
     @State private var model = ""
     @State private var hasKey = false
+    @State private var allowed = false
     @State private var found: [String] = []
     @State private var status: (ok: Bool, text: String)?
     @State private var checking = false
@@ -135,6 +151,7 @@ private struct ServiceSection: View {
                 SecureField("Chiave API", text: $key).onSubmit { store(key) }
                 if !key.isEmpty { Button("Salva la chiave") { store(key) } }
             }
+            if allowed { LabeledContent("Può ricevere i tuoi appunti") { Button("Togli il permesso", role: .destructive) { provider.allowed = false; refresh() } } }
             HStack {
                 Text("Modello")
                 TextField("Modello", text: $model).multilineTextAlignment(.trailing).onChange(of: model) { _, m in provider.model = m }
@@ -147,7 +164,7 @@ private struct ServiceSection: View {
         .autocorrectionDisabled().textInputAutocapitalization(.never)
         .onAppear(perform: refresh)
     }
-    private func refresh() { hasKey = Keychain.has(provider.account); model = provider.model; found = [] }
+    private func refresh() { hasKey = Keychain.has(provider.account); allowed = provider.allowed; model = provider.model; found = [] }
     private func store(_ k: String?) {
         do { try Keychain.set(k, for: provider.account); key = ""; status = nil; refresh() } catch { status = (false, error.localizedDescription) }
     }

@@ -32,7 +32,7 @@ enum QuickAnswer {
 }
 
 extension CanvasController {
-    /// Risponde alla selezione senza chiedere altro. Il comando è la richiesta esplicita di mandare quel contenuto al servizio scelto.
+    /// Risponde alla selezione senza chiedere altro. La prima volta che un servizio esterno riceve qualcosa serve il permesso.
     func answerSelection() {
         guard thinking == nil, let box = selection.bounds(in: session.state) else { return }
         let chosen = selection, p = AIProvider.chosen
@@ -48,6 +48,7 @@ extension CanvasController {
                     if selection == chosen { sheet = .ask(whole: false) } else { session.error = p.problem ?? "Nella selezione non c'è testo." }
                     return
                 }
+                guard p.allowed else { if selection == chosen { consent = p }; return }
                 thinking?.name = "\(p.title) sta rispondendo…"
                 let a = try await p.engine().answer(AITask.ask.request(nil, text: text, image: picture)).trimmingCharacters(in: .whitespacesAndNewlines)
                 try Task.checkCancellation()

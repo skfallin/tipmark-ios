@@ -111,6 +111,29 @@ final class FakeNet: URLProtocol, @unchecked Sendable {
         #expect(await failure(apple) == .unavailable && FakeNet.seen.isEmpty)
         #expect(AIProvider.saved("qualcosa che non esiste più") == .apple)
     }
+    /// Il permesso vale per un servizio solo, e toglierlo ferma tutto prima della rete.
+    @Test func nothingLeavesWithoutConsent() throws {
+        let old = AIProvider.address, here = AIProvider.anthropic.allowed
+        let a = "https://uno-\(UUID().uuidString.lowercased()).example.com/v1", b = "https://due-\(UUID().uuidString.lowercased()).example.com/v1"
+        defer {
+            for x in [a, b] { UserDefaults.standard.removeObject(forKey: "ai.permesso." + AIProvider.account(x)) }
+            AIProvider.address = old; AIProvider.anthropic.allowed = here
+        }
+        AIProvider.anthropic.allowed = false; AIProvider.address = a
+        #expect(throws: AIError.notAllowed) { try AIProvider.anthropic.engine() }
+        #expect(throws: AIError.notAllowed) { try AIProvider.openai.engine() }
+        #expect(try !AIProvider.apple.engine().isExternal)
+        AIProvider.openai.allowed = true
+        #expect(try AIProvider.openai.engine().isExternal && !AIProvider.anthropic.allowed)
+        AIProvider.address = b
+        #expect(throws: AIError.notAllowed) { try AIProvider.openai.engine() }
+        AIProvider.address = a; AIProvider.openai.allowed = false
+        #expect(throws: AIError.notAllowed) { try AIProvider.openai.engine() }
+    }
+    @Test func privacyPolicyIsInTheApp() throws {
+        #expect(PrivacyView.parts.count > 5 && PrivacyView.parts.allSatisfy { !$0.title.isEmpty && !$0.text.isEmpty })
+        #expect(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy") != nil)
+    }
     @Test func plainHttpOnlyLocal() throws {
         for ok in ["http://localhost:1234/v1", "http://127.0.0.1:11434/v1", "http://192.168.1.20/v1", "http://10.0.0.4", "http://172.20.0.2", "http://mac-di-casa.local:11434/v1", "http://[::1]:80/v1", "http://[fd00::1]/v1", "https://openrouter.ai/api/v1"] {
             #expect(OpenAIEngine.url(ok) != nil, "\(ok)")

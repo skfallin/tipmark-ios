@@ -67,7 +67,7 @@ Tipmark is a native notes app for iPhone, built around writing by hand. Notes st
 * **PDF**: import, annotate and export.
 * **Library**: folders, tags, favourites, trash, version history, and one search across handwriting, text, PDFs, images and transcripts.
 * **Study**: tape to hide answers, flashcards, timer, calculator, laser pointer.
-* **AI, optional**: circle something and ask. It uses Apple's on-device model, or Anthropic or an OpenAI-compatible service with your own key.
+* **AI, optional**: circle something and ask. It uses Apple's on-device model, or Anthropic or an OpenAI-compatible service with your own key. Tipmark asks before the first time your notes go to an outside service.
 * **Connections**: Obsidian, widgets, Siri and Shortcuts.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -127,7 +127,7 @@ To run the tests, create a simulator named `iPhone Duo`, then:
 
 Tap `+`, then `Nota` (Note), `Documento di testo` (Text document) or `Importa file` (Import file). `Nota con altra carta…` (Note with another paper) lets you pick the paper first.
 
-Everything optional is in `Impostazioni` (Settings). API keys are stored in the iPhone's Keychain.
+Everything optional is in `Impostazioni` (Settings). API keys are stored in the iPhone's Keychain. `Privacy` shows the [privacy policy](PRIVACY.md).
 
 | To use | You need |
 | --- | --- |

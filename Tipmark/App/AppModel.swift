@@ -46,8 +46,9 @@ enum LibrarySheet: Identifiable, Hashable { case edit(UUID), move(UUID), newNote
         links = LinkHub()
         try? library.purge()
         cloud.busy = { [weak self] id in self.map { $0.path.contains(id) || $0.closing[id] != nil || $0.unsaved[id]?.isDirty == true } ?? true }
-        cloud.changed = { [weak self] in self?.refreshIndex() }
-        backup.changed = { [weak self] in self?.refreshIndex() }
+        // Una nota bloccata o cestinata altrove deve sparire subito anche dal widget.
+        cloud.changed = { [weak self] in self?.refreshIndex(); Task { await self?.refreshWidgets() } }
+        backup.changed = { [weak self] in self?.refreshIndex(); Task { await self?.refreshWidgets() } }
         lock.changed = { [weak self] in self?.refreshIndex(); Task { await self?.refreshWidgets() } }
         lock.here = { [weak self] in guard let self else { return [] }; if case .folder(let f) = place { return [f] + path }; return path }
         lock.left = { [weak self] in

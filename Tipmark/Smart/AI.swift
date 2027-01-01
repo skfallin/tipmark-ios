@@ -11,13 +11,15 @@ protocol AIEngine: Sendable {
 
 /// Testi fissi: quello che scrive il servizio non arriva mai a schermo, perché può contenere la chiave.
 enum AIError: LocalizedError, Equatable {
-    case badKey, offline, noCredit, rateLimited, unavailable, tooLong, badAnswer, refused, rejected, silent
+    case badKey, offline, noCredit, rateLimited, unavailable, tooLong, badAnswer, refused, rejected, silent, notAllowed, changed
     var errorDescription: String? {
         switch self {
         case .badKey: "La chiave manca, non è valida o non ha i permessi. Controllala nelle impostazioni dell'AI."
         case .offline: "Non c'è connessione a internet."
         case .noCredit: "Il credito del tuo account è finito, o hai raggiunto il limite di spesa."
         case .rateLimited: "Troppe richieste in poco tempo. Riprova tra qualche minuto."
+        case .notAllowed: "Non hai dato il permesso di mandare gli appunti a questo servizio."
+        case .changed: "Nel frattempo il servizio scelto è cambiato. Non ho mandato nulla: controlla chi risponde e riprova."
         case .silent: "Il modello di Apple non ha risposto. Riprova tra poco, o scegli un altro servizio."
         case .unavailable: "Il servizio o il modello scelto non è raggiungibile. Controlla il nome del modello, oppure riprova più tardi."
         case .tooLong: "Il testo è troppo lungo per questo modello. Selezionane una parte."
@@ -79,7 +81,12 @@ enum AIProvider: String, CaseIterable, Identifiable {
     static var address: String { get { UserDefaults.standard.string(forKey: "ai.indirizzo") ?? OpenAIEngine.home } set { UserDefaults.standard.set(newValue, forKey: "ai.indirizzo") } }
 
     var title: String {
-        switch self { case .apple: "Apple, sul dispositivo"; case .anthropic: "Anthropic"; case .openai: Self.address == OpenAIEngine.home ? "OpenAI" : OpenAIEngine.url(Self.address)?.host() ?? "Altro servizio" }
+        switch self { case .apple: "Apple, sul dispositivo"; case .anthropic: "Anthropic"; case .openai: Self.address == OpenAIEngine.home ? "OpenAI" : Self.place(Self.address) ?? "Altro servizio" }
+    }
+    /// Con la porta: sullo stesso computer possono rispondere due servizi diversi.
+    private static func place(_ address: String) -> String? {
+        guard let u = OpenAIEngine.url(address), let h = u.host() else { return nil }
+        return u.port.map { (h.contains(":") ? "[\(h)]" : h) + ":\($0)" } ?? h
     }
     var suggested: [String] {
         switch self {
@@ -100,8 +107,23 @@ enum AIProvider: String, CaseIterable, Identifiable {
     }
     var account: String { self == .openai ? Self.account(Self.address) : rawValue }
 
+    /// Il permesso di mandare appunti fuori dall'iPhone vale per un solo servizio, come la chiave.
+    var allowed: Bool {
+        get { self == .apple || UserDefaults.standard.bool(forKey: "ai.permesso." + account) }
+        nonmutating set { UserDefaults.standard.set(newValue, forKey: "ai.permesso." + account) }
+    }
+
+    /// Gli altri indirizzi che hanno ancora un permesso o una chiave: senza elenco non si potrebbero più togliere.
+    static var others: [String] {
+        let on = UserDefaults.standard.dictionaryRepresentation().filter { $0.key.hasPrefix("ai.permesso.") && $0.value as? Bool == true }.map { String($0.key.dropFirst("ai.permesso.".count)) }
+        return Set(on + Keychain.accounts()).filter { $0.hasPrefix("openai:") && $0 != openai.account }.sorted()
+    }
+    static func forget(_ account: String) throws { UserDefaults.standard.removeObject(forKey: "ai.permesso." + account); try Keychain.set(nil, for: account) }
+
+    /// Ogni domanda passa da qui: senza permesso non parte nulla.
     func engine() throws -> any AIEngine {
-        switch self {
+        guard allowed else { throw AIError.notAllowed }
+        return switch self {
         case .apple: AppleEngine()
         case .anthropic: AnthropicEngine(key: Keychain.get(account) ?? "", model: model)
         case .openai: try OpenAIEngine(key: Keychain.get(account) ?? "", model: model, address: Self.address)
@@ -124,6 +146,20 @@ enum AIProvider: String, CaseIterable, Identifiable {
         case .anthropic: try await AnthropicEngine(key: Keychain.get(account) ?? "", model: "").models()
         case .openai: try await OpenAIEngine(key: Keychain.get(account) ?? "", model: "", address: Self.address).models()
         }
+    }
+}
+
+/// Chi riceve gli appunti, fissato quando lo si mostra: da un'altra finestra l'indirizzo può cambiare.
+struct AITarget: Equatable {
+    let provider: AIProvider, account: String, title: String
+    init(_ p: AIProvider) { provider = p; account = p.account; title = p.title }
+    /// Su http chiunque nella rete di casa può leggere.
+    var isPlain: Bool { account.lowercased().hasPrefix("openai:http://") }
+    /// Il permesso va a chi si è visto, non a chi c'è adesso.
+    func allow() { UserDefaults.standard.set(true, forKey: "ai.permesso." + account) }
+    func engine() throws -> any AIEngine {
+        guard self == AITarget(provider) else { throw AIError.changed }
+        return try provider.engine()
     }
 }
 

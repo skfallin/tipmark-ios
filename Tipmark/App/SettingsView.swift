@@ -13,8 +13,24 @@ struct SettingsView: View {
                 } footer: { Text(app.lock.failure ?? "Tipmark si apre solo dopo averti riconosciuto. Per bloccare una sola cartella tienila premuta e scegli Blocca. Il blocco protegge l'accesso dall'app: non cifra le note, e nei backup restano leggibili.") }
                 NavigationLink { AISettingsView() } label: { Label("AI", systemImage: "sparkles") }
                 NavigationLink { LinksSettings() } label: { Label("Collegamenti", systemImage: "link") }
+                NavigationLink { PrivacyView() } label: { Label("Privacy", systemImage: "hand.raised") }
             }
         }
+    }
+}
+
+/// L'informativa è PRIVACY.md, la stessa da pubblicare sul web: ogni titolo diventa una sezione.
+struct PrivacyView: View {
+    static let parts: [(title: String, text: String)] = {
+        let s = Bundle.main.url(forResource: "PRIVACY", withExtension: "md").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        return s.components(separatedBy: "\n## ").dropFirst().map { p in
+            let l = p.split(separator: "\n", maxSplits: 1)
+            return (String(l.first ?? ""), (l.count > 1 ? String(l[1]) : "").trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+    }()
+    var body: some View {
+        Form { ForEach(Self.parts, id: \.title) { p in Section(p.title) { Text(.init(p.text)).textSelection(.enabled) } } }
+            .navigationTitle("Privacy").navigationBarTitleDisplayMode(.inline)
     }
 }
 

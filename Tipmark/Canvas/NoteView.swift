@@ -44,6 +44,7 @@ struct NoteView: View {
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbarColorScheme(ColorScheme(c.session.content.style), for: .navigationBar)
             .sheet(item: $c.sheet, onDismiss: { if c.mode != .frame, c.finder == nil { c.showTools(true) } }) { panel($0) }
+            .aiConsent($c.consent) { c.answerSelection(to: $0) }
             .onChange(of: app.sheet) { _, s in c.showTools(s == nil && c.mode != .frame && c.finder == nil) }
             .onChange(of: c.sheet?.id) { _, s in if s != nil { c.showTools(false) } }
             .photosPicker(isPresented: $pickPhotos, selection: $photos, maxSelectionCount: 10, matching: .any(of: [.images, .videos]))

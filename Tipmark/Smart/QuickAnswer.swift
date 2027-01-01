@@ -32,10 +32,10 @@ enum QuickAnswer {
 }
 
 extension CanvasController {
-    /// Risponde alla selezione senza chiedere altro. Il comando è la richiesta esplicita di mandare quel contenuto al servizio scelto.
-    func answerSelection() {
+    /// Risponde alla selezione senza chiedere altro. La prima volta che un servizio esterno riceve qualcosa serve il permesso.
+    func answerSelection(to target: AITarget = AITarget(.chosen)) {
         guard thinking == nil, let box = selection.bounds(in: session.state) else { return }
-        let chosen = selection, p = AIProvider.chosen
+        let chosen = selection, p = target.provider
         thinking = Thinking(name: "Leggo…", work: Task { [weak self] in
             guard let self else { return }
             defer { thinking = nil }
@@ -48,8 +48,10 @@ extension CanvasController {
                     if selection == chosen { sheet = .ask(whole: false) } else { session.error = p.problem ?? "Nella selezione non c'è testo." }
                     return
                 }
-                thinking?.name = "\(p.title) sta rispondendo…"
-                let a = try await p.engine().answer(AITask.ask.request(nil, text: text, image: picture)).trimmingCharacters(in: .whitespacesAndNewlines)
+                let engine: any AIEngine
+                do { engine = try target.engine() } catch AIError.notAllowed { if selection == chosen { consent = target }; return }
+                thinking?.name = "\(target.title) sta rispondendo…"
+                let a = try await engine.answer(AITask.ask.request(nil, text: text, image: picture)).trimmingCharacters(in: .whitespacesAndNewlines)
                 try Task.checkCancellation()
                 let equals = text.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("=") && !a.contains("\n") && a.count < 25
                 guard a.utf8.count < 200_000, let text = QuickAnswer.clean(a, equals: equals) else { throw AIError.badAnswer }

@@ -17,7 +17,7 @@ targets:
   Tipmark:
     type: application
     platform: iOS
-    sources: [Tipmark, Widget/Feed.swift]
+    sources: [Tipmark, Widget/Feed.swift, { path: PRIVACY.md, buildPhase: resources }]
     dependencies: [{ package: SwiftMath }, { target: TipmarkWidget }]
     settings:
       base:
